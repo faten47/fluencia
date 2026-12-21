@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fluencia: learn Spanish step by step</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17234a;--mute:#5a6482;--blue:#2447c6;--sun:#ffc83d;--ok:#177a4b;--bad:#b3261e;--line:#d8deec;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1530;--card:#19213f;--ink:#eef1fb;--mute:#aab3d0;--blue:#8aa4ff;--ok:#6fd3a0;--bad:#ff9a92;--line:#303a62;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+nav,main{max-width:640px;margin:auto;padding:12px 16px}nav{display:flex;flex-wrap:wrap;gap:6px}
+h1,h2{font-family:Georgia,serif;line-height:1.2;margin:.6em 0 .4em}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 14px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--sun)}
+.main{background:var(--sun);border-color:var(--sun);color:#17234a;font-weight:700}
+nav .on{border-color:var(--blue);color:var(--blue)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.step{display:block;width:100%;text-align:left;margin:6px 0}.done{border-color:var(--ok)}
+.opt{display:block;width:100%;text-align:start;margin:6px 0}
+.right{border-color:var(--ok);color:var(--ok)}.wrong{border-color:var(--bad);color:var(--bad)}
+small{color:var(--mute)}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="app"></main>
+<script>
+// ===== LESSONS: add your own here. Order in this list = unlock order. =====
+// vocab: [Spanish, English, Arabic]. quiz: [question, RIGHT answer, wrong, wrong, explanation]
+const V=(title,words)=>({type:'vocab',skill:'Vocabulary',title,words});
+const Q=(skill,title,qs,extra={})=>({type:'quiz',skill,title,qs,...extra});
+const S=(title,prompt,example)=>({type:'speak',skill:'Speaking',title,prompt,example});
+const COURSE=[
+{chapter:'Chapter 1: First meetings (A1)',steps:[
+ V('Greetings',[['hola','hello','مرحبا'],['buenos días','good morning','صباح الخير'],['gracias','thank you','شكراً'],['adiós','goodbye','وداعاً']]),
+ Q('Grammar','Me llamo…',[['___ llamo Sara.','Me','Te','Se','With “yo” we say me llamo.'],['¿Cómo ___ llamas?','te','me','se','With “tú” we say te llamas.']],{tip:'Me llamo = my name is. Te llamas = your name is.'}),
+ Q('Reading','Meet Ana',[['Where is Ana from?','Spain','Mexico','Colombia','“Soy de España” means I am from Spain.']],{text:'Hola, me llamo Ana. Soy de España.'}),
+ Q('Listening','Who is speaking?',[['What is his name?','Luis','Juan','Pedro','He says “me llamo Luis”.']],{say:'Buenos días. Me llamo Luis.'}),
+ S('Introduce yourself','Say hello, your name and where you are from.','Hola, me llamo Omar. Soy de Siria.'),
+ Q('Grammar','Chapter 1 challenge',[['“Thank you” is…','gracias','hola','adiós','Gracias = thank you.'],['___ llamo Ali.','Me','Te','Se','Me llamo.'],['“Good morning” is…','buenos días','adiós','gracias','Buenos días.'],['Soy ___ Siria.','de','en','a','Soy de = I am from.']],{pass:75})
+]},
+{chapter:'Chapter 2: At the café (A1)',steps:[
+ V('Food and drink',[['el café','coffee','القهوة'],['el agua','water','الماء'],['el pan','bread','الخبز'],['la cuenta','the bill','الحساب']]),
+ Q('Grammar','I would like…',[['Quiero ___ café.','un','una','unas','Café is masculine: un café.'],['Quiero ___ botella de agua.','una','un','unos','Botella is feminine: una botella.']],{tip:'Use un with masculine words and una with feminine words.'}),
+ Q('Reading','The order',[['What does Marta want?','Coffee and bread','Water only','The bill','Un café y pan.']],{text:'Marta: Quiero un café y pan, por favor.'}),
+ Q('Listening','At the table',[['What does the customer ask for?','The bill','Water','Coffee','La cuenta = the bill.']],{say:'La cuenta, por favor.'}),
+ S('Order a drink','You are in a café. Order a drink and some food politely.','Hola, quiero un café y pan, por favor.'),
+ Q('Grammar','Chapter 2 challenge',[['“Water” is…','el agua','el pan','el café','El agua.'],['Quiero ___ café.','un','una','unas','Un café.'],['“The bill, please” is…','La cuenta, por favor','El pan, por favor','Buenos días','La cuenta = the bill.'],['“I want” is…','quiero','soy','llamo','Quiero = I want.']],{pass:75})
+]}];
+// ===== APP =====
+const STEPS=COURSE.flatMap(c=>c.steps);STEPS.forEach((s,i)=>s.id=i);
+const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1});
+let db=blank();try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+let saved=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}};
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls,click)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;return e};
+const add=(...n)=>{$('app').append(...n);return n[0]};
+const isDone=i=>db.done.includes(i),open=i=>i===0||isDone(i)||isDone(i-1),next=()=>STEPS.findIndex(s=>!isDone(s.id));
+const speak=t=>{if(!window.speechSynthesis)return alert('Audio is not available in this browser.');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.85;speechSynthesis.speak(u)};
+const meaning=w=>w[db.lang];
+function page(name){
+ $('app').textContent='';$('nav').textContent='';
+ [['Home',home],['My course',course],['My words',words],['Progress',progress],['Settings',settings]].forEach(([n,f])=>$('nav').append(el('button',n,n===name?'on':'',f)));
+ add(el('h1',name||'Fluencia'));
+ if(!saved)add(el('p','Your progress could not be saved in this browser.','wrong'));
+ scrollTo(0,0);
+}
+function home(){
+ page('Home');const n=next();
+ if(n<0){add(el('p','You finished every step. You can repeat any of them in My course.'));return}
+ add(el('p',`Your next step: ${STEPS[n].title} (about 5 minutes)`),el('button','Start','main',()=>step(n)),el('h2','How much time do you have?'));
+ [[10,2],[30,6],[90,18]].forEach(([min,c])=>add(el('button',min+' minutes','',()=>step(n,Math.min(c,STEPS.length-n)))));
+ add(el('p','You can stop any time. Finished steps stay finished.'));
+}
+function course(){
+ page('My course');
+ COURSE.forEach(c=>{add(el('h2',c.chapter));c.steps.forEach(s=>{
+  const b=el('button',`${isDone(s.id)?'✓':open(s.id)?'▶':'🔒'} ${s.title}`,'step'+(isDone(s.id)?' done':''),()=>step(s.id));
+  b.disabled=!open(s.id);add(b)})});
+ add(el('small','A locked step opens when you finish the one above it.'));
+}
+function finish(s,left){
+ if(!isDone(s.id))db.done.push(s.id);save();
+ const n=s.id+1,more=left>1&&n<STEPS.length;
+ add(el('p',n<STEPS.length?`Done. “${STEPS[n].title}” is now open.`:'Done. You completed the course!','right'),
+  el('button',more?'Continue':n<STEPS.length?'Next step':'See my course','main',()=>n<STEPS.length?step(n,more?left-1:1):course()));
+}
+function step(i,left=1){
+ const s=STEPS[i];page(s.title);
+ if(s.type==='vocab'){
+  s.words.forEach(w=>{const box=add(el('div',null,'box'));const have=()=>db.words.some(x=>x[0]===w[0]);
+   const b=el('button',have()?'Saved':'Save word','',()=>{if(!have())db.words.push(w);save();b.textContent='Saved'});
+   const m=el('p',meaning(w));m.dir='auto';
+   box.append(el('h2',w[0]),m,el('button','Listen','',()=>speak(w[0])),' ',b)});
+  const f=add(el('button','I learned these words','main',()=>{f.remove();finish(s,left)}));
+ }else if(s.type==='speak'){
+  add(el('p',s.prompt),el('button','Hear an example','',()=>speak(s.example)),el('p',s.example));
+  const f=add(el('button','I said it out loud','main',()=>{f.remove();finish(s,left)}));
+ }else quiz(s,left);
+}
+function quiz(s,left){
+ if(s.tip)add(el('p',s.tip,'box'));
+ if(s.text)add(el('p',s.text,'box'));
+ if(s.say){add(el('button','Play audio','main',()=>speak(s.say)));const t=add(el('button','Show transcript','',()=>t.replaceWith(el('p',s.say,'box'))))}
+ if(s.pass)add(el('p',`You need ${s.pass}% to open the next step. Try as many times as you like.`));
+ let answered=0,score=0;
+ s.qs.forEach(q=>{const box=add(el('div',null,'box'));box.append(el('p',q[0]));
+  const opts=q.slice(1,4).map(o=>[o,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const btns=opts.map(o=>el('button',o,'opt',function(){
+   const ok=o===q[1];btns.forEach((b,k)=>{b.disabled=true;if(opts[k]===q[1])b.classList.add('right')});
+   if(!ok)this.classList.add('wrong');
+   box.append(el('small',(ok?'Correct. ':'Not quite. ')+q[4]));
+   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;save();
+   score+=ok;if(++answered<s.qs.length)return;
+   const pct=Math.round(score/answered*100);
+   if(s.pass&&pct<s.pass)add(el('p',`${pct}%. Review the chapter, then try again.`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));
+   else finish(s,left);
+  }));box.append(...btns)});
+}
+function words(){
+ page('My words');
+ if(!db.words.length){add(el('p','No saved words yet. Press “Save word” in a vocabulary step.'));return}
+ const q=el('input'),list=el('div');q.placeholder='Search';q.setAttribute('aria-label','Search words');add(q,list);
+ const draw=()=>{list.textContent='';db.words.filter(w=>w.join(' ').toLowerCase().includes(q.value.toLowerCase())).forEach(w=>{
+  const box=el('div',null,'box');const r=el('button','Show meaning','',()=>{r.textContent=meaning(w)});
+  box.append(el('h2',w[0]),r,' ',el('button','Listen','',()=>speak(w[0])),' ',el('button','Remove','',()=>{db.words=db.words.filter(x=>x!==w);save();words()}));list.append(box)})};
+ q.oninput=draw;draw();
+}
+function progress(){
+ page('Progress');add(el('p',`${db.done.length} of ${STEPS.length} steps completed`));
+ ['Vocabulary','Grammar','Reading','Listening','Speaking','Writing'].forEach(k=>{const s=db.stats[k];
+  add(el('p',`${k}: ${s&&s[1]>=5?Math.round(s[0]/s[1]*100)+'% correct answers':'not enough evidence yet'}`,'box'))});
+ add(el('small','This shows practice results, not an official language level.'));
+}
+function settings(){
+ page('Settings');add(el('p','Show word meanings in'));
+ const sel=add(el('select'));sel.append(new Option('English',1),new Option('العربية',2));sel.value=db.lang;sel.onchange=()=>{db.lang=+sel.value;save()};
+ add(el('h2','Start over'),el('p','This erases your progress and saved words on this device.'));
+ const r=add(el('button','Erase my progress','',()=>{if(r.dataset.sure){db=blank();save();home()}else{r.dataset.sure=1;r.textContent='Press again to erase'}}));
+}
+home();
+</script>
+</body>
+</html>
