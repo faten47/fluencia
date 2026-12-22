@@ -75,8 +75,39 @@ const COURSE=[
  S('Tell me your day','Describe your day out loud for one minute.','Me levanto, trabajo, como y duermo.'),
  Q('Grammar','Chapter 3 challenge',[['“I work” is…','trabajo','como','duermo','Trabajo.'],['Yo ___ en Siria.','vivo','vive','vives','Yo vivo.'],['“I sleep” is…','duermo','me levanto','como','Duermo.'],['Tú ___ español.','hablas','habla','hablo','Tú hablas.']],{pass:75})
 ]}];
+const PICS_EXTRA={};
+const CH=(n,name,words,tip,g,text,r,say,l,speak,ex,c,write)=>COURSE.push({chapter:`Chapter ${n}: ${name}`,steps:[
+ V(name,words),Q('Grammar',name+': grammar',g,{tip}),Q('Reading',name+': reading',[r],{text}),Q('Listening',name+': listening',[l],{say}),
+ ...(write?[{type:'write',skill:'Writing',title:name+': writing',prompt:write,example:ex}]:[]),
+ S(name+': speaking',speak,ex),Q('Grammar',`Chapter ${n} challenge`,c,{pass:75})]});
+CH(4,'Family and friends (A1)',[['la madre','mother','الأم'],['el padre','father','الأب'],['el hermano','brother','الأخ'],['el amigo','friend','الصديق']],
+ 'mi = my (one), mis = my (more than one).',[['___ padres son de Siria.','Mis','Mi','Me','Padres is plural: mis.'],['Ella ___ mi hermana.','es','eres','soy','Ella es.']],
+ 'Sami tiene dos hermanos y una hermana.',['How many brothers does Sami have?','Two','One','Three','Dos hermanos.'],
+ 'Mi madre se llama Rosa.',['What is the mother’s name?','Rosa','Ana','Marta','“Se llama Rosa”.'],
+ 'Talk about your family.','Tengo un hermano. Mi madre se llama Nur.',
+ [['“Father” is…','el padre','la madre','el amigo','El padre.'],['___ madre es médica.','Mi','Mis','Me','One mother: mi.'],['“I have” is…','tengo','tiene','soy','Yo tengo.'],['“Friend” is…','el amigo','el hermano','el padre','El amigo.']]);
+CH(5,'Shopping and prices (A1)',[['la tienda','shop','المتجر'],['el precio','price','السعر'],['caro','expensive','غالي'],['barato','cheap','رخيص']],
+ 'Ask “¿Cuánto cuesta?” for one thing and “¿Cuánto cuestan?” for several.',[['¿Cuánto ___ la camisa?','cuesta','cuestan','cuestas','One shirt: cuesta.'],['¿Cuánto ___ los zapatos?','cuestan','cuesta','cuesto','Several shoes: cuestan.']],
+ 'El bolso cuesta veinte euros. Es barato.',['How much is the bag?','20 euros','12 euros','2 euros','Veinte = 20.'],
+ 'Es muy caro. Cuesta cien euros.',['What does the speaker think?','It is expensive','It is cheap','It is free','Muy caro.'],
+ 'You are in a shop. Ask the price.','Hola, ¿cuánto cuesta la camisa?',
+ [['“Cheap” is…','barato','caro','precio','Barato.'],['¿Cuánto ___ el bolso?','cuesta','cuestan','cuesto','Cuesta.'],['“Shop” is…','la tienda','el precio','la cuenta','La tienda.'],['“Expensive” is…','caro','barato','bueno','Caro.']]);
+CH(6,'Directions and travel (A1)',[['a la derecha','to the right','إلى اليمين'],['a la izquierda','to the left','إلى اليسار'],['la estación','station','المحطة'],['cerca','near','قريب']],
+ 'Use “está” to say where something is.',[['¿Dónde ___ la estación?','está','es','soy','Location uses estar.'],['El hotel ___ cerca.','está','es','eres','Está cerca.']],
+ 'El museo está a la izquierda, cerca del parque.',['Where is the museum?','On the left','On the right','Far away','A la izquierda.'],
+ 'Siga recto y gire a la derecha.',['Where do you turn?','Right','Left','You do not turn','Gire a la derecha.'],
+ 'Ask where the station is, then give directions.','Perdón, ¿dónde está la estación?',
+ [['“Near” is…','cerca','lejos','recto','Cerca.'],['“Left” is…','izquierda','derecha','recto','Izquierda.'],['¿Dónde ___ el baño?','está','es','son','Está.'],['“Station” is…','la estación','la tienda','el museo','La estación.']]);
+CH(7,'Yesterday (A2)',[['ayer','yesterday','أمس'],['fui','I went','ذهبتُ'],['comí','I ate','أكلتُ'],['visité','I visited','زرتُ']],
+ 'Finished past actions: hablar → hablé, comer → comí.',[['Ayer yo ___ con Ana.','hablé','hablo','habla','Past: hablé.'],['Ayer yo ___ al parque.','fui','voy','va','Ir in the past: fui.']],
+ 'Ayer visité a mi abuela y comimos juntos.',['Who did the writer visit?','Their grandmother','Their mother','A friend','Abuela.'],
+ 'Ayer fui al cine con un amigo.',['Where did he go?','To the cinema','To the park','To a shop','Fui al cine.'],
+ 'Say three things you did yesterday.','Ayer fui al parque. Comí pan. Visité a un amigo.',
+ [['“Yesterday” is…','ayer','hoy','mañana','Ayer.'],['Ayer yo ___ paella.','comí','como','come','Comí.'],['“I went” is…','fui','voy','soy','Fui.'],['Ayer ___ a mi madre.','visité','visito','visita','Visité.']],
+ 'Write about what you did yesterday.');
+Object.assign(PICS_EXTRA,{'la madre':'👩','el padre':'👨','el hermano':'👦','el amigo':'🤝','la tienda':'🏬','el precio':'🏷️','caro':'💎','barato':'🪙','a la derecha':'➡️','a la izquierda':'⬅️','la estación':'🚉','cerca':'📍','ayer':'📅','fui':'🚶','comí':'🥘','visité':'🏠'});
 // ===== APP =====
-const PICS={'hola':'👋','buenos días':'🌅','gracias':'🙏','adiós':'🚪','el café':'☕','el agua':'💧','el pan':'🍞','la cuenta':'🧾','me levanto':'⏰','trabajo':'💼','como':'🍽️','duermo':'😴'};
+const PICS={'hola':'👋','buenos días':'🌅','gracias':'🙏','adiós':'🚪','el café':'☕','el agua':'💧','el pan':'🍞','la cuenta':'🧾','me levanto':'⏰','trabajo':'💼','como':'🍽️','duermo':'😴',...PICS_EXTRA};
 const icon=s=>({vocab:'🖼️',speak:'🎤',write:'✍️'}[s.type]||(s.pass?'🏆':s.say?'🎧':s.text?'📖':'🧩'));
 let audio;const beep=ok=>{try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch(e){}};
 const party=()=>['🎉','⭐','✨','🎊'].forEach((c,i)=>{for(let k=0;k<5;k++){const e=el('span',c,'fall');e.style.left=Math.random()*95+'%';e.style.animationDelay=Math.random()*.6+'s';document.body.append(e);setTimeout(()=>e.remove(),2600)}});
@@ -94,7 +125,7 @@ function game(){
  });b.dir='auto';g.append(b)}));
 }
 const STEPS=COURSE.flatMap(c=>c.steps);STEPS.forEach((s,i)=>s.id=i);
-const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{}});
+const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{},miss:[]});
 let db=blank();try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 let saved=true,user=null,ready=false,timer;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}push()};
@@ -117,6 +148,7 @@ function home(){
  page('Home');const n=next();
  const h=add(el('div',null,'hero'));h.append(el('span','💃','pic'),el('h2','¡Hola! Ready for some Spanish?'));
  add(el('button','🎮 Play the matching game','',game));
+ if(db.miss.length)add(el('button',`🔁 Practise my mistakes (${db.miss.length})`,'',()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}));
  if(n<0){add(el('p','You finished every step. You can repeat any of them in My course.'));return}
  add(el('p',`Your next step: ${STEPS[n].title} (about 5 minutes)`),el('button','Start','main',()=>step(n)),el('h2','How much time do you have?'));
  [[10,2],[30,6],[90,18]].forEach(([min,c])=>add(el('button',min+' minutes','',()=>step(n,Math.min(c,STEPS.length-n)))));
@@ -164,10 +196,10 @@ function quiz(s,left){
   const opts=q.slice(1,4).sort(()=>Math.random()-.5);
   const btns=opts.map(o=>el('button',o,'opt',function(){
    const ok=o===q[1];beep(ok);btns.forEach((b,i)=>{b.disabled=true;if(opts[i]===q[1])b.classList.add('right')});if(!ok)this.classList.add('wrong');
-   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;score+=ok;save();
+   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;score+=ok;db.miss=db.miss.filter(m=>m[0]!==q[0]);if(!ok)db.miss.push(q);save();
    box.append(el('p',(ok?'🎉 ¡Muy bien! ':'🙂 Almost! ')+q[4]),el('button','Continue','main',()=>{
     if(++k<s.qs.length)return ask();area.textContent='';const pct=Math.round(score/k*100);
-    if(s.pass&&pct<s.pass)area.append(el('p',`${pct}%. Have another go!`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));else finish(s,left)}));
+    if(s.pass&&pct<s.pass)area.append(el('p',`${pct}%. Have another go!`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));else if(s.review)area.append(el('p','Review done.','right'),el('button','Home','main',home));else finish(s,left)}));
   }));box.append(...btns)};
  ask();
 }
