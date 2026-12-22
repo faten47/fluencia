@@ -34,6 +34,7 @@ button:not(:disabled):active{transform:scale(.95)}
 <body>
 <nav id="nav"></nav>
 <main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
 // ===== LESSONS: add your own here. Order in this list = unlock order. =====
 // vocab: [Spanish, English, Arabic]. quiz: [question, RIGHT answer, wrong, wrong, explanation]
@@ -87,8 +88,8 @@ function game(){
 const STEPS=COURSE.flatMap(c=>c.steps);STEPS.forEach((s,i)=>s.id=i);
 const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{}});
 let db=blank();try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
-let saved=true;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}};
+let saved=true,user=null,ready=false,timer;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}push()};
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls,click)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;return e};
 const add=(...n)=>{$('app').append(...n);return n[0]};
@@ -97,7 +98,7 @@ const speak=t=>{if(!window.speechSynthesis)return alert('Audio is not available 
 const meaning=w=>w[db.lang];
 function page(name){
  $('app').textContent='';$('nav').textContent='';
- [['Home',home],['My course',course],['Library',library],['My words',words],['Progress',progress],['Settings',settings]].forEach(([n,f])=>$('nav').append(el('button',n,n===name?'on':'',f)));
+ [['Home',home],['My course',course],['Library',library],['My words',words],['Progress',progress],['Settings',settings],['Account',account]].forEach(([n,f])=>$('nav').append(el('button',n,n===name?'on':'',f)));
  add(el('h1',name||'Fluencia'));
  const bar=el('div',null,'bar'),fill=el('i');fill.style.width=db.done.length/STEPS.length*100+'%';bar.append(fill);add(el('small',`⭐ ${db.done.length*10} points`),bar);
  if(!saved)add(el('p','Your progress could not be saved in this browser.','wrong'));
@@ -209,7 +210,48 @@ function settings(){
  add(el('h2','Start over'),el('p','This erases your progress and saved words on this device.'));
  const r=add(el('button','Erase my progress','',()=>{if(r.dataset.sure){db=blank();save();home()}else{r.dataset.sure=1;r.textContent='Press again to erase'}}));
 }
+const sb=window.supabase?.createClient('https://jkmppbfwpwhegunoomuf.supabase.co','sb_publishable_O5vHXRFwswoY7VUnV-9emA_yGNrzqgN');
+const fail=e=>alert(e.message);
+async function upload(){
+ if(!user||!ready)return true;
+ const {error}=await sb.from('progress').upsert({user_id:user.id,data:db,updated_at:new Date().toISOString()});
+ if(error)alert('Your progress was saved on this device only: '+error.message);
+ return !error;
+}
+function push(){clearTimeout(timer);timer=setTimeout(upload,800)}
+async function load(u){
+ const {data,error}=await sb.from('progress').select('data').eq('user_id',u.id).maybeSingle();
+ if(error)return alert('Could not load your saved progress: '+error.message);
+ if(db.owner&&db.owner!==u.id)db=blank();
+ const c=data?.data;
+ if(c)db={...blank(),...c,done:[...new Set([...c.done,...db.done])],words:[...c.words,...db.words.filter(w=>!c.words.some(x=>x[0]===w[0]))]};
+ db.owner=u.id;ready=true;save();home();
+}
+function leave(){user=null;ready=false;clearTimeout(timer);db=blank();save();home()}
+function account(){
+ page('Account');
+ if(!sb){add(el('p','Accounts are unavailable right now. You can keep learning on this device.'));return}
+ const input=(type,label)=>{const i=el('input');i.type=type;i.placeholder=label;i.setAttribute('aria-label',label);i.style.cssText='display:block;width:100%;margin:8px 0';return add(i)};
+ if(user){
+  add(el('p','Signed in as '+user.email));const pw=input('password','New password');
+  add(el('button','Change password','',async()=>{const {error}=await sb.auth.updateUser({password:pw.value});error?fail(error):alert('Password changed.')}),' ',
+   el('button','Log out','main',async()=>{clearTimeout(timer);if(!await upload())return;await sb.auth.signOut();leave()}),' ',
+   el('button','Delete my account','',async()=>{if(!confirm('Delete your account and progress for good?'))return;const {error}=await sb.rpc('delete_me');if(error)return fail(error);await sb.auth.signOut({scope:'local'});leave()}));
+  return;
+ }
+ add(el('p','Create an account to keep your progress on any device. Your email and progress are stored with Supabase.'));
+ const em=input('email','Email'),pw=input('password','Password (8 or more characters)');
+ const creds=()=>({email:em.value.trim(),password:pw.value});
+ add(el('button','Log in','main',async()=>{const {error}=await sb.auth.signInWithPassword(creds());if(error)fail(error)}),' ',
+  el('button','Sign up','',async()=>{if(pw.value.length<8)return alert('Use at least 8 characters.');const {data,error}=await sb.auth.signUp(creds());if(error)fail(error);else if(!data.session)alert('Check your email to confirm your account.')}),' ',
+  el('button','Forgot password','',async()=>{const {error}=await sb.auth.resetPasswordForEmail(em.value.trim(),{redirectTo:location.origin+location.pathname});error?fail(error):alert('If that account exists, a reset email is on its way.')}));
+}
 home();
+sb?.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
+ const u=session?.user;
+ if(u&&u.id!==user?.id){user=u;ready=false;load(u).then(()=>{if(event==='PASSWORD_RECOVERY')account()})}
+ else if(event==='PASSWORD_RECOVERY')account();
+},0));
 </script>
 </body>
 </html>
