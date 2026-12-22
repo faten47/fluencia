@@ -198,18 +198,21 @@ function page(name){
 function home(){
  if(db.start===null&&!db.done.length)return welcome();
  page('Home');
- const date=new Date().toDateString();if(db.day?.date!==date)db.day={date,n:0};
- const n=next();
- const plan=[
-  ...(db.words.length?[['🔁','Review your words',words]]:[]),
-  n<0?['🎮','Play the matching game',game]:['📘',STEPS[n].title,()=>step(n)],
-  ['👂','Listen and type',listen],
-  user?['🗣️','Speak with Lola',travel]:['🎮','Play the matching game',game]];
+ const date=new Date().toDateString();
+ if(db.day?.date!==date){db.day={date,n:0,away:db.day?(Date.now()-new Date(db.day.date))/864e5>3:false}}
+ const n=next(),len=db.len||'short';
+ const lesson=()=>next()<0?['🎮','Play the matching game',game]:['📘',STEPS[next()].title,()=>step(next())];
+ const speakTask=user?['🗣️','Speak with Lola',travel]:['🎮','Play the matching game',game];
+ // short plan = the first part of the longer ones, so you can always add more
+ const all=[...(db.words.length?[['🔁','Review your words',words]]:[]),lesson(),['👂','Listen and type',listen],speakTask,lesson(),['✍️','Write a few sentences',writing],lesson(),lesson(),['🎬','Watch or listen to something real',library],['🧱','Learn essential words',essentials]];
+ const base=db.words.length?1:0,plan=all.slice(0,{short:base+1,normal:base+4,long:all.length}[len]);
+ if(db.day.away)add(el('p','👋 Welcome back! Nothing is lost. A short session is a good way to restart.','box'));
+ const row=add(el('div'));row.append(el('small','Time today: '));
+ [['short','10 min'],['normal','30 min'],['long','90 min']].forEach(([k,t])=>row.append(el('button',t,k===len?'main':'',()=>{db.len=k;save();home()})));
  const h=add(el('div',null,'hero'));
- if(db.day.n>=plan.length){h.append(el('span','🎉','pic'),el('h2','¡Muy bien! Today’s plan is finished.'),el('p','Come back tomorrow, or open Practice for more.'));return}
+ if(db.day.n>=plan.length){h.append(el('span','🎉','pic'),el('h2','¡Muy bien! You finished today’s plan.'),el('p',len==='long'?'Come back whenever you like.':'Want more? Choose a longer time.'));return}
  const [icon,title,go]=plan[db.day.n];
- h.append(el('span',icon,'pic'),el('small',`Today: ${db.day.n+1} of ${plan.length}`),el('h2',title),el('button','Start','main',()=>{db.day.n++;save();go()}));
- h.querySelector('small').style.color='#fff';
+ h.append(el('span',icon,'pic'),el('p',`${db.day.n+1} of ${plan.length}`),el('h2',title),el('button','Start','main',()=>{db.day.n++;db.day.away=false;save();go()}));
  add(el('p','Tap Home when you finish to see what’s next.'),el('button','Skip this one','',()=>{db.day.n++;save();home()}));
 }
 function practice(){
