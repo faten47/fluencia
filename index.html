@@ -148,6 +148,7 @@ function home(){
  page('Home');const n=next();
  const h=add(el('div',null,'hero'));h.append(el('span','💃','pic'),el('h2','¡Hola! Ready for some Spanish?'));
  add(el('button','🎮 Play the matching game','',game));
+ add(el('h2','Your Spain plan'));[['🧭 Check my level'+(db.level?` (${db.level})`:''),level],['🧱 Essential words',essentials],['👂 Listening trainer',listen],['✈️ Speak: Spain role-play',travel],['🎬 Films, songs, books, podcasts',library]].forEach(([n,f])=>add(el('button',n,'step',f)));
  if(db.miss.length)add(el('button',`🔁 Practise my mistakes (${db.miss.length})`,'',()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}));
  if(n<0){add(el('p','You finished every step. You can repeat any of them in My course.'));return}
  add(el('p',`Your next step: ${STEPS[n].title} (about 5 minutes)`),el('button','Start','main',()=>step(n)),el('h2','How much time do you have?'));
@@ -212,13 +213,15 @@ function chat(){
  if(!user){add(el('p','Log in to chat with Lola, your AI practice partner.'),el('button','Log in','main',account));return}
  add(el('p','🦜 Lola is an AI and can make mistakes. Messages go to Google, which may use them to improve its products, so don’t share private details.'));
  const list=add(el('div')),input=el('input');input.placeholder='Escribe en español…';input.maxLength=500;input.style.width='100%';
- const draw=()=>{list.textContent='';talk.forEach(m=>{const d=el('div',m.text,'msg'+(m.me?' me':''));d.dir='auto';list.append(d)})};
+ const draw=()=>{list.textContent='';talk.forEach(m=>{const d=el('div',m.text,'msg'+(m.me?' me':''));d.dir='auto';if(!m.me)d.onclick=()=>speak(m.text.split(/[\[(]/)[0]);list.append(d)})};
  const send=add(el('button','Send','main',async()=>{const text=input.value.trim();if(!text||send.disabled)return;
   talk.push({me:true,text});draw();input.value='';send.disabled=true;send.textContent='Lola is typing…';
-  const {data,error}=await sb.functions.invoke('chat',{body:{messages:talk.slice(-12)}});
+  const {data,error}=await sb.functions.invoke('chat',{body:{messages:scene?[{me:true,text:scene},...talk.slice(-11)]:talk.slice(-12)}});
   if(error){talk.pop();input.value=text;alert('Lola could not answer. Please try again.')}else talk.push({me:false,text:data.text});
   send.disabled=false;send.textContent='Send';draw()}));
- list.after(input);input.onkeydown=e=>{if(e.key==='Enter')send.click()};draw();
+ list.after(input);const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR)add(el('button','🎤 Speak','',()=>{const r=new SR();r.lang='es-ES';r.onresult=e=>input.value=e.results[0][0].transcript;r.onerror=()=>alert('The microphone did not work. Please type instead.');r.start()}),el('small',' Your browser may send the audio to its maker to turn it into text.'));
+ input.onkeydown=e=>{if(e.key==='Enter')send.click()};draw();
 }
 function words(){
  page('My words');
@@ -234,9 +237,10 @@ function words(){
  q.oninput=draw;draw();
 }
 function library(){
- page('Library');add(el('p','Free and paid Spanish material on official sites. Each opens in a new tab.'));
- [['Podcasts','Coffee Break Spanish (beginner)','https://coffeebreaklanguages.com'],['Podcasts','Radio Ambulante (advanced)','https://radioambulante.org'],['Videos','Dreaming Spanish (all levels)','https://www.dreamingspanish.com'],['Films and series','RTVE Play (some may be limited by country)','https://www.rtve.es/play/'],['Songs','LyricsTraining (learn with music)','https://lyricstraining.com'],['Books','Project Gutenberg, Spanish classics (advanced)','https://www.gutenberg.org/browse/languages/es'],['News','News in Slow Spanish','https://www.newsinslowspanish.com']].forEach(([type,name,url])=>{
-  const a=el('a',name);a.href=url;a.target='_blank';a.rel='noopener';a.style.color='var(--blue)';const box=add(el('div',null,'box'));box.append(el('small',type),el('br'),a)});
+ page('Library');add(el('p','Pick one a day. Watch or listen with Spanish subtitles. Availability depends on your country and subscriptions.'));
+ const yt='https://www.youtube.com/results?search_query=',jw='https://www.justwatch.com/gr/search?q=';
+ [['🎬 Films',jw,['Campeones','Ocho apellidos vascos','Volver']],['📺 Series',jw,['La casa de papel','Las chicas del cable','Élite']],['🎵 Songs',yt,['La Oreja de Van Gogh letra','Alejandro Sanz letra','Rosalía letra']],['🎧 Podcasts',yt,['Hoy Hablamos podcast','Español con Juan podcast','Notes in Spanish','Coffee Break Spanish']],['📖 Books',"https://www.google.com/search?tbm=bks&q=",['Manolito Gafotas Elvira Lindo','El principito','La sombra del viento']]].forEach(([title,base,items])=>{
+  const box=add(el('div',null,'box'));box.append(el('h2',title));items.forEach(n=>{const a=el('a',n);a.href=base+encodeURIComponent(n);a.target='_blank';a.rel='noopener';a.style.cssText='display:block;color:var(--blue);padding:6px 0';box.append(a)})});
 }
 function welcome(){
  page('Welcome');add(el('p','Take a short test to find where to start, or begin from the first lesson.'),
@@ -302,6 +306,46 @@ function account(){
  add(el('button','Log in','main',async()=>{const {error}=await sb.auth.signInWithPassword(creds());if(error)fail(error)}),' ',
   el('button','Sign up','',async()=>{if(pw.value.length<8)return alert('Use at least 8 characters.');const {data,error}=await sb.auth.signUp(creds());if(error)fail(error);else if(!data.session)alert('Check your email to confirm your account.')}),' ',
   el('button','Forgot password','',async()=>{const {error}=await sb.auth.resetPasswordForEmail(em.value.trim(),{redirectTo:location.origin+location.pathname});error?fail(error):alert('If that account exists, a reset email is on its way.')}));
+}
+const DECKS={'Basics':'sí=yes;no=no;por favor=please;perdón=sorry;no entiendo=I don’t understand;más despacio=more slowly',
+'Questions':'qué=what;dónde=where;cuándo=when;cómo=how;por qué=why;cuánto=how much',
+'Time':'hoy=today;mañana=tomorrow;ahora=now;luego=later;temprano=early;tarde=late',
+'Verbs':'ser=to be;estar=to be (state, place);tener=to have;ir=to go;querer=to want;poder=to be able;hacer=to do',
+'Airport and hotel':'el vuelo=flight;la maleta=suitcase;el billete=ticket;la habitación=room;la llave=key;la reserva=booking',
+'Eating in Spain':'la caña=small draught beer;la tapa=small dish;el zumo=juice;los aseos=toilets;para llevar=to take away;¿Me pones…?=Can I get…?',
+'Spain talk':'vale=okay;guay=cool;venga=come on / right then;tío, tía=mate;el móvil=mobile phone;el ordenador=computer'};
+function essentials(){
+ page('Essential words');add(el('p','Save the words you don’t know, then review them in My words.'));
+ Object.entries(DECKS).forEach(([n,d])=>add(el('button',n,'step',()=>{page(n);d.split(';').forEach(x=>{const [es,en]=x.split('='),box=add(el('div',null,'box'));const b=el('button',db.words.some(w=>w[0]===es)?'Saved':'⭐ Save','',()=>{if(!db.words.some(w=>w[0]===es))db.words.push([es,en,en]);save();b.textContent='Saved'});box.append(el('h2',es),el('p',en),el('button','🔊','',()=>speak(es)),b)})})));
+}
+const LEVELS=['A1','A2','B1','B2'];
+const TEST=[['Yo ___ estudiante.','soy','estoy','tengo'],['¿Dónde ___ el hotel?','está','es','hay'],['Me ___ las tapas.','gustan','gusta','gusto'],
+['Ayer ___ a Madrid.','fui','voy','iré'],['Cuando era niño, ___ mucho.','jugaba','jugué','juego'],['Este regalo es ___ ti.','para','por','a'],
+['Espero que ___ un buen viaje.','tengas','tienes','tendrás'],['Si tengo tiempo, te ___.','llamaré','llamaría','llame'],['Ya ___ cuando llegué.','se había ido','se ha ido','se iría'],
+['Si ___ dinero, viajaría más.','tuviera','tendría','tengo'],['No creo que ___ venido.','haya','ha','había'],['Me pidió que le ___.','ayudara','ayudaría','ayudo']];
+function level(){
+ page('Level check');add(el('p','12 grammar questions from A1 to B2. Choose “I don’t know” instead of guessing.'));
+ let i=0;const good=[0,0,0,0],box=add(el('div',null,'box'));
+ const ask=()=>{box.textContent='';
+  if(i===TEST.length){let n=0;while(n<4&&good[n]>=2)n++;db.level=n?LEVELS[n-1]:'below A1';save();
+   box.append(el('h2','Grammar estimate: '+db.level),el('p','This tests grammar only, not listening or speaking. Keep going through My course to fill gaps, and save the essential words.'),el('button','Home','main',home));return}
+  const q=TEST[i],next=ok=>{if(ok)good[Math.floor(i/3)]++;i++;ask()};
+  box.append(el('small',`${i+1} of ${TEST.length}`),el('h2',q[0]));q.slice(1).sort(()=>Math.random()-.5).forEach(o=>box.append(el('button',o,'opt',()=>next(o===q[1]))));box.append(el('button','I don’t know','',()=>next(false)))};
+ ask();
+}
+const HEAR=['¿Me pones un café, por favor?','¿A qué hora sale el próximo tren?','Perdona, ¿sabes dónde está el metro?','Vale, pues quedamos a las ocho.','¿La cuenta va junta o separada?','Siga todo recto y gire a la izquierda.','Lo siento, ya no quedan habitaciones.','¿Vas a pagar con tarjeta o en efectivo?'];
+function listen(){
+ page('Listening trainer');const t=HEAR[Math.random()*HEAR.length|0];
+ const play=r=>{speak(t);if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=r;speechSynthesis.speak(u)}};
+ add(el('p','Listen, type what you hear, then check.'),el('button','🔊 Normal','main',()=>play(1)),el('button','🐢 Slow','',()=>play(.65)));
+ const x=add(el('textarea'));x.style.width='100%';x.setAttribute('aria-label','What you heard');
+ add(el('button','Check','',()=>add(el('p',t,'box'))),el('button','Another','',listen));
+}
+let scene='';
+const SCENES={'☕ Café':'a waiter in a café in Madrid','🏨 Hotel':'a hotel receptionist in Spain','🚆 Station':'a ticket clerk at a train station in Spain','🗣️ Free talk':'a friendly person from Spain'};
+function travel(){
+ page('Spain role-play');add(el('p','Choose a situation. Lola plays the other person. Tap a reply to hear it.'));
+ Object.entries(SCENES).forEach(([n,r])=>add(el('button',n,'step',()=>{talk.length=0;scene=`Role-play: you are ${r}. Use everyday Spain Spanish at ${db.level==='B2'?'B2':db.level==='B1'?'B1':'A2'} level. Stay in the role.`;chat()})));
 }
 home();
 sb?.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
