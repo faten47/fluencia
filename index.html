@@ -199,7 +199,7 @@ function game(){
  });b.dir='auto';g.append(b)}));
 }
 const STEPS=COURSE.flatMap(c=>c.steps);STEPS.forEach((s,i)=>s.id=i);
-const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{},miss:[],pos:{},log:[]});
+const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{},miss:[],pos:{},log:[],weak:{}});
 let db=blank();try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 let saved=true,user=null,ready=false,timer;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}push()};
@@ -235,6 +235,9 @@ function home(){
  if(db.day.n>=plan.length){h.append(el('span','🎉','pic'),el('h2','¡Muy bien! You finished today’s plan.'),el('p',len==='long'?'Come back whenever you like.':'Want more? Choose a longer time.'));return}
  const [icon,title,go]=plan[db.day.n];
  h.append(el('span',icon,'pic'),el('p',`${db.day.n+1} of ${plan.length}`),el('h2',title),el('button','Start','main',()=>{db.day.n++;db.day.away=false;save();go()}));
+
+ const hard=Object.entries(db.weak).find(([c,v])=>v>=3&&COURSE[c]);
+ if(hard){const [c]=hard,box=add(el('div',null,'box'));box.append(el('p',`You’ve missed several questions in ${COURSE[c].chapter}. A short revision would help.`),el('button','Revise','',()=>{db.weak[c]=0;save();step(COURSE[c].steps[1].id)}),el('button','Not now','',()=>{db.weak[c]=0;save();home()}))}
  add(el('p','Tap Home when you finish to see what’s next.'),el('button','Skip this one','',()=>{db.day.n++;save();home()}));
 }
 function practice(){
@@ -242,7 +245,7 @@ function practice(){
  const group=(t,items)=>{add(el('h2',t));items.forEach(([n,f])=>add(el('button',n,'step',f)))};
  group('Words',[['📒 My words',words],['🧱 Essential words',essentials],['🎮 Matching game',game],...(db.miss.length?[[`🔁 My mistakes (${db.miss.length})`,()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}]]:[])]);
  group('Read',[['📖 Reading texts',reading]]);
- group('Listen and speak',[['⏱️ One-minute speaking',minute],['👂 Listening trainer',listen],['✈️ Spain role-play',travel],['💬 Free chat',()=>{scene='';talk.length=0;chat()}]]);
+ group('Listen and speak',[['⏱️ One-minute speaking',minute],['🖼️ Describe a picture',picture],['👂 Listening trainer',listen],['✈️ Spain role-play',travel],['💬 Free chat',()=>{scene='';talk.length=0;chat()}]]);
  group('Write and enjoy',[['✍️ Writing coach',writing],['🎬 Library',library]]);
 }
 function course(){
@@ -289,7 +292,7 @@ function quiz(s,left){
   const opts=q.slice(1,4).sort(()=>Math.random()-.5);
   const btns=opts.map(o=>el('button',o,'opt',function(){
    const ok=o===q[1];beep(ok);btns.forEach((b,i)=>{b.disabled=true;if(opts[i]===q[1])b.classList.add('right')});if(!ok)this.classList.add('wrong');
-   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;score+=ok;db.miss=db.miss.filter(m=>m[0]!==q[0]);if(!ok)db.miss.push(q);save();
+   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;score+=ok;db.miss=db.miss.filter(m=>m[0]!==q[0]);if(!ok)db.miss.push(q);if(s.id!=null){const c=COURSE.findIndex(x=>x.steps.includes(s));db.weak[c]=Math.max(0,(db.weak[c]||0)+(ok?-1:1))}save();
    box.append(el('p',(ok?'🎉 ¡Muy bien! ':'🙂 Almost! ')+q[4]),el('button','Continue','main',()=>{
     if(++k<s.qs.length){if(!s.review){db.pos[s.id]={k,score};save()}return ask()}delete db.pos[s.id];save();area.textContent='';const pct=Math.round(score/k*100);
     if(s.pass&&pct<s.pass)area.append(el('p',`${pct}%. Have another go!`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));else if(s.review)area.append(el('p','Review done.','right'),el('button','Home','main',home));else finish(s,left)}));
@@ -473,8 +476,9 @@ function reading(){
 }
 const TOPICS=['Describe tu día de ayer.','¿Qué quieres hacer en España?','Describe tu ciudad.','Habla de tu comida favorita.','¿Prefieres la playa o la montaña? ¿Por qué?'];
 let clock,rec;
-function minute(){
- page('One-minute speaking');const topic=TOPICS[Math.random()*TOPICS.length|0];
+function minute(pic){
+ const isPic=Array.isArray(pic);page(isPic?'Describe the picture':'One-minute speaking');const topic=isPic?pic[1]:TOPICS[Math.random()*TOPICS.length|0];
+ if(isPic){const e=add(el('div',pic[0],'box pic'));e.setAttribute('role','img');e.setAttribute('aria-label',pic[2])}
  const timer=el('h2','60'),t=el('textarea');t.rows=5;t.style.width='100%';t.setAttribute('aria-label','What you said');t.placeholder='Your words appear here if your browser can hear you.';
  const stop=()=>{clearInterval(clock);try{rec?.stop()}catch(e){}};stop();
  const start=add(el('h2',topic),timer,el('button','🎤 Start','main',function(){
@@ -482,8 +486,10 @@ function minute(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){rec=new SR();rec.lang='es-ES';rec.continuous=true;rec.onresult=e=>t.value=[...e.results].map(r=>r[0].transcript).join(' ');try{rec.start()}catch(e){}}
   clock=setInterval(()=>{timer.textContent=--left;if(!left||!t.isConnected){stop();beep(true)}},1000)}));
- add(el('button','Stop','',stop),el('button','Another topic','',minute),el('small','Your browser may send the audio to its maker. Recognition can mishear you.'),t);coach(t);
+ add(el('button','Stop','',stop),el('button',isPic?'Another picture':'Another topic','',isPic?picture:()=>minute()),el('small','Your browser may send the audio to its maker. Recognition can mishear you.'),t);coach(t);
 }
+const SCENE_PICS=[['🏖️ 👨‍👩‍👧 🍦 ☀️','Describe la imagen. (playa, familia, helado, sol)','A family with ice cream on a sunny beach'],['🌧️ 🚏 ☂️ 🚌','¿Qué pasa? (lluvia, parada, paraguas, autobús)','A rainy bus stop'],['🍽️ 🕯️ 👫 🍷','¿Dónde están y qué hacen? (cena, pareja, restaurante)','A couple having dinner'],['🧳 ✈️ 🗺️ 😃','Describe el viaje. (maleta, avión, mapa)','A happy traveller with a suitcase']];
+function picture(){minute(SCENE_PICS[Math.random()*SCENE_PICS.length|0])}
 home();
 sb?.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
  const u=session?.user;
