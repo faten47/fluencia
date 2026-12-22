@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fluencia: learn Spanish step by step</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f6fb;--card:#fff;--ink:#17234a;--mute:#5a6482;--blue:#2447c6;--sun:#ffc83d;--ok:#177a4b;--bad:#b3261e;--line:#d8deec;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1530;--card:#19213f;--ink:#eef1fb;--mute:#aab3d0;--blue:#8aa4ff;--ok:#6fd3a0;--bad:#ff9a92;--line:#303a62;color-scheme:dark}}
@@ -29,6 +30,13 @@ button:not(:disabled):active{transform:scale(.95)}
 .fall{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall 1.8s ease-in forwards}
 @keyframes hop{50%{transform:translateY(-6px)}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.fall{display:none}}
+body{font-family:Nunito,system-ui,sans-serif;padding-bottom:90px}h1,h2{font-family:Nunito,system-ui,sans-serif;font-weight:800}
+button{border-radius:16px;border-bottom-width:5px;font-weight:800;margin:3px}
+.box{border-radius:22px;box-shadow:0 6px 18px #17234a14;animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(12px)}}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);flex-wrap:nowrap;justify-content:space-around;z-index:5}
+nav button{border:0;font-size:12px;padding:4px 6px}nav button span{display:block;font-size:24px}
+.card{text-align:center;min-height:230px;width:100%;font-size:26px}
+.msg{padding:10px 14px;border-radius:18px;background:var(--card);margin:8px 40px 8px 0;white-space:pre-wrap}.msg.me{background:var(--blue);color:var(--bg);margin:8px 0 8px 40px}
 </style>
 </head>
 <body>
@@ -98,7 +106,7 @@ const speak=t=>{if(!window.speechSynthesis)return alert('Audio is not available 
 const meaning=w=>w[db.lang];
 function page(name){
  $('app').textContent='';$('nav').textContent='';
- [['Home',home],['My course',course],['Library',library],['My words',words],['Progress',progress],['Settings',settings],['Account',account]].forEach(([n,f])=>$('nav').append(el('button',n,n===name?'on':'',f)));
+ [['🏠','Home',home],['🗺️','My course',course],['💬','Chat',chat],['📒','My words',words],['👤','Me',me]].forEach(([i,n,f])=>{const b=el('button',null,n===name?'on':'',f);b.append(el('span',i),n);$('nav').append(b)});
  add(el('h1',name||'Fluencia'));
  const bar=el('div',null,'bar'),fill=el('i');fill.style.width=db.done.length/STEPS.length*100+'%';bar.append(fill);add(el('small',`⭐ ${db.done.length*10} points`),bar);
  if(!saved)add(el('p','Your progress could not be saved in this browser.','wrong'));
@@ -130,11 +138,13 @@ function finish(s,left){
 function step(i,left=1){
  const s=STEPS[i];page(s.title);
  if(s.type==='vocab'){
-  s.words.forEach(w=>{const box=add(el('div',null,'box'));const have=()=>db.words.some(x=>x[0]===w[0]);
-   const b=el('button',have()?'Saved':'Save word','',()=>{if(!have())db.words.push(w);save();b.textContent='Saved'});
-   const m=el('p',meaning(w));m.dir='auto';
-   box.append(el('span',PICS[w[0]]||'💬','pic'),el('h2',w[0]),m,el('button','Listen','',()=>speak(w[0])),' ',b)});
-  const f=add(el('button','I learned these words','main',()=>{f.remove();finish(s,left)}));
+  let k=0;const box=add(el('div'));
+  const show=()=>{const w=s.words[k];box.textContent='';
+   const card=el('button',null,'box card',()=>{speak(w[0]);hint.textContent=meaning(w)});const hint=el('p','Tap to hear it and see the meaning');hint.dir='auto';
+   card.append(el('span',PICS[w[0]]||'💬','pic'),el('h2',w[0]),hint);
+   const keep=el('button','⭐ Save word','',()=>{if(!db.words.some(x=>x[0]===w[0]))db.words.push(w);save();keep.textContent='Saved'});
+   box.append(el('small',`Card ${k+1} of ${s.words.length}`),card,keep,el('button','Next →','main',()=>{if(++k<s.words.length)show();else{box.textContent='';finish(s,left)}}))};
+  show();
  }else if(s.type==='speak'){
   add(el('p',s.prompt),el('button','Hear an example','',()=>speak(s.example)),el('p',s.example));
   const f=add(el('button','I said it out loud','main',()=>{f.remove();finish(s,left)}));
@@ -145,23 +155,38 @@ function step(i,left=1){
  }else quiz(s,left);
 }
 function quiz(s,left){
- if(s.tip)add(el('p',s.tip,'box'));
+ if(s.tip)add(el('p','💡 '+s.tip,'box'));
  if(s.text)add(el('p',s.text,'box'));
- if(s.say){add(el('button','Play audio','main',()=>speak(s.say)));const t=add(el('button','Show transcript','',()=>t.replaceWith(el('p',s.say,'box'))))}
- if(s.pass)add(el('p',`You need ${s.pass}% to open the next step. Try as many times as you like.`));
- let answered=0,score=0;
- s.qs.forEach(q=>{const box=add(el('div',null,'box'));box.append(el('p',q[0]));
-  const opts=q.slice(1,4).map(o=>[o,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+ if(s.say){add(el('button','🔊 Play audio','main',()=>speak(s.say)));const t=add(el('button','Show transcript','',()=>t.replaceWith(el('p',s.say,'box'))))}
+ if(s.pass)add(el('p',`Get ${s.pass}% to open the next chapter. You can retry any time.`));
+ let k=0,score=0;const area=add(el('div'));
+ const ask=()=>{const q=s.qs[k];area.textContent='';const box=el('div',null,'box');area.append(el('small',`Question ${k+1} of ${s.qs.length}`),box);box.append(el('h2',q[0]));
+  const opts=q.slice(1,4).sort(()=>Math.random()-.5);
   const btns=opts.map(o=>el('button',o,'opt',function(){
-   const ok=o===q[1];beep(ok);btns.forEach((b,k)=>{b.disabled=true;if(opts[k]===q[1])b.classList.add('right')});
-   if(!ok)this.classList.add('wrong');
-   box.append(el('small',(ok?'Correct. ':'Not quite. ')+q[4]));
-   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;save();
-   score+=ok;if(++answered<s.qs.length)return;
-   const pct=Math.round(score/answered*100);
-   if(s.pass&&pct<s.pass)add(el('p',`${pct}%. Review the chapter, then try again.`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));
-   else finish(s,left);
-  }));box.append(...btns)});
+   const ok=o===q[1];beep(ok);btns.forEach((b,i)=>{b.disabled=true;if(opts[i]===q[1])b.classList.add('right')});if(!ok)this.classList.add('wrong');
+   const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;score+=ok;save();
+   box.append(el('p',(ok?'🎉 ¡Muy bien! ':'🙂 Almost! ')+q[4]),el('button','Continue','main',()=>{
+    if(++k<s.qs.length)return ask();area.textContent='';const pct=Math.round(score/k*100);
+    if(s.pass&&pct<s.pass)area.append(el('p',`${pct}%. Have another go!`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));else finish(s,left)}));
+  }));box.append(...btns)};
+ ask();
+}
+function me(){
+ page('Me');[['📚 Library',library],['📈 Progress',progress],['⚙️ Settings',settings],['🔐 Account',account]].forEach(([n,f])=>add(el('button',n,'step',f)));
+}
+const talk=[];
+function chat(){
+ page('Chat');
+ if(!user){add(el('p','Log in to chat with Lola, your AI practice partner.'),el('button','Log in','main',account));return}
+ add(el('p','🦜 Lola is an AI and can make mistakes. Messages go to Google, which may use them to improve its products, so don’t share private details.'));
+ const list=add(el('div')),input=el('input');input.placeholder='Escribe en español…';input.maxLength=500;input.style.width='100%';
+ const draw=()=>{list.textContent='';talk.forEach(m=>{const d=el('div',m.text,'msg'+(m.me?' me':''));d.dir='auto';list.append(d)})};
+ const send=add(el('button','Send','main',async()=>{const text=input.value.trim();if(!text||send.disabled)return;
+  talk.push({me:true,text});draw();input.value='';send.disabled=true;send.textContent='Lola is typing…';
+  const {data,error}=await sb.functions.invoke('chat',{body:{messages:talk.slice(-12)}});
+  if(error){talk.pop();input.value=text;alert('Lola could not answer. Please try again.')}else talk.push({me:false,text:data.text});
+  send.disabled=false;send.textContent='Send';draw()}));
+ list.after(input);input.onkeydown=e=>{if(e.key==='Enter')send.click()};draw();
 }
 function words(){
  page('My words');
@@ -227,7 +252,7 @@ async function load(u){
  if(c)db={...blank(),...c,done:[...new Set([...c.done,...db.done])],words:[...c.words,...db.words.filter(w=>!c.words.some(x=>x[0]===w[0]))]};
  db.owner=u.id;ready=true;save();home();
 }
-function leave(){user=null;ready=false;clearTimeout(timer);db=blank();save();home()}
+function leave(){talk.length=0;user=null;ready=false;clearTimeout(timer);db=blank();save();home()}
 function account(){
  page('Account');
  if(!sb){add(el('p','Accounts are unavailable right now. You can keep learning on this device.'));return}
