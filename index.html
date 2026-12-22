@@ -189,7 +189,7 @@ const speak=t=>{if(!window.speechSynthesis)return alert('Audio is not available 
 const meaning=w=>w[db.lang];
 function page(name){
  $('app').textContent='';$('nav').textContent='';
- [['🏠','Home',home],['🗺️','My course',course],['💬','Chat',chat],['📒','My words',words],['👤','Me',me]].forEach(([i,n,f])=>{const b=el('button',null,n===name?'on':'',f);b.append(el('span',i),n);$('nav').append(b)});
+ [['🏠','Home',home],['🗺️','My course',course],['🎯','Practice',practice],['👤','Me',me]].forEach(([i,n,f])=>{const b=el('button',null,n===name?'on':'',f);b.append(el('span',i),n);$('nav').append(b)});
  add(el('h1',name||'Fluencia'));
  const bar=el('div',null,'bar'),fill=el('i');fill.style.width=db.done.length/STEPS.length*100+'%';bar.append(fill);add(el('small',`⭐ ${db.done.length*10} points`),bar);
  if(!saved)add(el('p','Your progress could not be saved in this browser.','wrong'));
@@ -197,15 +197,27 @@ function page(name){
 }
 function home(){
  if(db.start===null&&!db.done.length)return welcome();
- page('Home');const n=next();
- const h=add(el('div',null,'hero'));h.append(el('span','💃','pic'),el('h2','¡Hola! Ready for some Spanish?'));
- add(el('button','🎮 Play the matching game','',game));
- add(el('h2','Your Spain plan'));[['🧭 Check my level'+(db.level?` (${db.level})`:''),level],['🧱 Essential words',essentials],['👂 Listening trainer',listen],['✈️ Speak: Spain role-play',travel],['✍️ Writing coach',writing],['🎬 Films, songs, books, podcasts',library]].forEach(([n,f])=>add(el('button',n,'step',f)));
- if(db.miss.length)add(el('button',`🔁 Practise my mistakes (${db.miss.length})`,'',()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}));
- if(n<0){add(el('p','You finished every step. You can repeat any of them in My course.'));return}
- add(el('p',`Your next step: ${STEPS[n].title} (about 5 minutes)`),el('button','Start','main',()=>step(n)),el('h2','How much time do you have?'));
- [[10,2],[30,6],[90,18]].forEach(([min,c])=>add(el('button',min+' minutes','',()=>step(n,Math.min(c,STEPS.length-n)))));
- add(el('p','You can stop any time. Finished steps stay finished.'));
+ page('Home');
+ const date=new Date().toDateString();if(db.day?.date!==date)db.day={date,n:0};
+ const n=next();
+ const plan=[
+  ...(db.words.length?[['🔁','Review your words',words]]:[]),
+  n<0?['🎮','Play the matching game',game]:['📘',STEPS[n].title,()=>step(n)],
+  ['👂','Listen and type',listen],
+  user?['🗣️','Speak with Lola',travel]:['🎮','Play the matching game',game]];
+ const h=add(el('div',null,'hero'));
+ if(db.day.n>=plan.length){h.append(el('span','🎉','pic'),el('h2','¡Muy bien! Today’s plan is finished.'),el('p','Come back tomorrow, or open Practice for more.'));return}
+ const [icon,title,go]=plan[db.day.n];
+ h.append(el('span',icon,'pic'),el('small',`Today: ${db.day.n+1} of ${plan.length}`),el('h2',title),el('button','Start','main',()=>{db.day.n++;save();go()}));
+ h.querySelector('small').style.color='#fff';
+ add(el('p','Tap Home when you finish to see what’s next.'),el('button','Skip this one','',()=>{db.day.n++;save();home()}));
+}
+function practice(){
+ page('Practice');
+ const group=(t,items)=>{add(el('h2',t));items.forEach(([n,f])=>add(el('button',n,'step',f)))};
+ group('Words',[['📒 My words',words],['🧱 Essential words',essentials],['🎮 Matching game',game],...(db.miss.length?[[`🔁 My mistakes (${db.miss.length})`,()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}]]:[])]);
+ group('Listen and speak',[['👂 Listening trainer',listen],['✈️ Spain role-play',travel],['💬 Free chat',()=>{scene='';talk.length=0;chat()}]]);
+ group('Write and enjoy',[['✍️ Writing coach',writing],['🎬 Library',library]]);
 }
 function course(){
  page('My course');
@@ -258,7 +270,7 @@ function quiz(s,left){
  ask();
 }
 function me(){
- page('Me');[['📚 Library',library],['📈 Progress',progress],['⚙️ Settings',settings],['🔐 Account',account]].forEach(([n,f])=>add(el('button',n,'step',f)));
+ page('Me');[['🧭 Check my level',level],['📈 Progress',progress],['⚙️ Settings',settings],['🔐 Account',account]].forEach(([n,f])=>add(el('button',n,'step',f)));
 }
 const talk=[];
 function chat(){
