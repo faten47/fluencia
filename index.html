@@ -19,6 +19,16 @@ nav .on{border-color:var(--blue);color:var(--blue)}
 .opt{display:block;width:100%;text-align:start;margin:6px 0}
 .right{border-color:var(--ok);color:var(--ok)}.wrong{border-color:var(--bad);color:var(--bad)}
 small{color:var(--mute)}
+.hero{background:linear-gradient(135deg,#2447c6,#6a3fc4);color:#fff;border-radius:22px;padding:22px;text-align:center}
+.pic{font-size:64px;line-height:1.2;display:block;text-align:center}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
+.path{display:flex;flex-direction:column;align-items:center;gap:4px}
+.stop{width:76px;height:76px;border-radius:50%;font-size:32px;border-bottom-width:7px}.stop.now{border-color:var(--sun);animation:hop 1.2s infinite}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{min-height:64px}.grid .sel{border-color:var(--sun)}
+button:not(:disabled):active{transform:scale(.95)}
+.fall{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall 1.8s ease-in forwards}
+@keyframes hop{50%{transform:translateY(-6px)}}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.fall{display:none}}
 </style>
 </head>
 <body>
@@ -57,6 +67,23 @@ const COURSE=[
  Q('Grammar','Chapter 3 challenge',[['“I work” is…','trabajo','como','duermo','Trabajo.'],['Yo ___ en Siria.','vivo','vive','vives','Yo vivo.'],['“I sleep” is…','duermo','me levanto','como','Duermo.'],['Tú ___ español.','hablas','habla','hablo','Tú hablas.']],{pass:75})
 ]}];
 // ===== APP =====
+const PICS={'hola':'👋','buenos días':'🌅','gracias':'🙏','adiós':'🚪','el café':'☕','el agua':'💧','el pan':'🍞','la cuenta':'🧾','me levanto':'⏰','trabajo':'💼','como':'🍽️','duermo':'😴'};
+const icon=s=>({vocab:'🖼️',speak:'🎤',write:'✍️'}[s.type]||(s.pass?'🏆':s.say?'🎧':s.text?'📖':'🧩'));
+let audio;const beep=ok=>{try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch(e){}};
+const party=()=>['🎉','⭐','✨','🎊'].forEach((c,i)=>{for(let k=0;k<5;k++){const e=el('span',c,'fall');e.style.left=Math.random()*95+'%';e.style.animationDelay=Math.random()*.6+'s';document.body.append(e);setTimeout(()=>e.remove(),2600)}});
+function game(){
+ page('Match the words');
+ const words=STEPS.filter(s=>s.type==='vocab'&&open(s.id)).flatMap(s=>s.words).sort(()=>Math.random()-.5).slice(0,4);
+ add(el('p','Tap a Spanish word, then its picture and meaning.'));
+ const g=add(el('div',null,'grid'));let pick=null,left=words.length;
+ const left_=words.map((w,i)=>[w[0],i,0]),right=words.map((w,i)=>[PICS[w[0]]+' '+meaning(w),i,1]).sort(()=>Math.random()-.5);
+ left_.forEach((a,n)=>[a,right[n]].forEach(([text,i,side])=>{const b=el('button',text,'',()=>{
+  if(!side){g.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick={i,b};speak(text);return}
+  if(!pick)return;const ok=pick.i===i;beep(ok);if(!ok)return;
+  [b,pick.b].forEach(x=>{x.disabled=true;x.className='right'});pick=null;
+  if(!--left){party();add(el('p','All matched!','right'),el('button','Play again','main',game))}
+ });b.dir='auto';g.append(b)}));
+}
 const STEPS=COURSE.flatMap(c=>c.steps);STEPS.forEach((s,i)=>s.id=i);
 const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{}});
 let db=blank();try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
@@ -72,12 +99,15 @@ function page(name){
  $('app').textContent='';$('nav').textContent='';
  [['Home',home],['My course',course],['Library',library],['My words',words],['Progress',progress],['Settings',settings]].forEach(([n,f])=>$('nav').append(el('button',n,n===name?'on':'',f)));
  add(el('h1',name||'Fluencia'));
+ const bar=el('div',null,'bar'),fill=el('i');fill.style.width=db.done.length/STEPS.length*100+'%';bar.append(fill);add(el('small',`⭐ ${db.done.length*10} points`),bar);
  if(!saved)add(el('p','Your progress could not be saved in this browser.','wrong'));
  scrollTo(0,0);
 }
 function home(){
  if(db.start===null&&!db.done.length)return welcome();
  page('Home');const n=next();
+ const h=add(el('div',null,'hero'));h.append(el('span','💃','pic'),el('h2','¡Hola! Ready for some Spanish?'));
+ add(el('button','🎮 Play the matching game','',game));
  if(n<0){add(el('p','You finished every step. You can repeat any of them in My course.'));return}
  add(el('p',`Your next step: ${STEPS[n].title} (about 5 minutes)`),el('button','Start','main',()=>step(n)),el('h2','How much time do you have?'));
  [[10,2],[30,6],[90,18]].forEach(([min,c])=>add(el('button',min+' minutes','',()=>step(n,Math.min(c,STEPS.length-n)))));
@@ -85,13 +115,13 @@ function home(){
 }
 function course(){
  page('My course');
- COURSE.forEach(c=>{add(el('h2',c.chapter));c.steps.forEach(s=>{
-  const b=el('button',`${isDone(s.id)?'✓':open(s.id)?'▶':'🔒'} ${s.title}`,'step'+(isDone(s.id)?' done':''),()=>step(s.id));
-  b.disabled=!open(s.id);add(b)})});
- add(el('small','A locked step opens when you finish the one above it.'));
+ COURSE.forEach(c=>{add(el('h2',c.chapter));const path=add(el('div',null,'path'));c.steps.forEach((x,i)=>{
+  const b=el('button',open(x.id)?icon(x):'🔒','stop'+(isDone(x.id)?' done':x.id===next()?' now':''),()=>step(x.id));
+  b.disabled=!open(x.id);b.setAttribute('aria-label',x.title);b.style.marginInlineStart=[0,90,0,-90][i%4]+'px';
+  path.append(b,el('small',(isDone(x.id)?'✓ ':'')+x.title))})});
 }
 function finish(s,left){
- if(!isDone(s.id))db.done.push(s.id);save();
+ if(!isDone(s.id))db.done.push(s.id);save();party();beep(true);
  const n=s.id+1,more=left>1&&n<STEPS.length;
  add(el('p',n<STEPS.length?`Done. “${STEPS[n].title}” is now open.`:'Done. You completed the course!','right'),
   el('button',more?'Continue':n<STEPS.length?'Next step':'See my course','main',()=>n<STEPS.length?step(n,more?left-1:1):course()));
@@ -102,7 +132,7 @@ function step(i,left=1){
   s.words.forEach(w=>{const box=add(el('div',null,'box'));const have=()=>db.words.some(x=>x[0]===w[0]);
    const b=el('button',have()?'Saved':'Save word','',()=>{if(!have())db.words.push(w);save();b.textContent='Saved'});
    const m=el('p',meaning(w));m.dir='auto';
-   box.append(el('h2',w[0]),m,el('button','Listen','',()=>speak(w[0])),' ',b)});
+   box.append(el('span',PICS[w[0]]||'💬','pic'),el('h2',w[0]),m,el('button','Listen','',()=>speak(w[0])),' ',b)});
   const f=add(el('button','I learned these words','main',()=>{f.remove();finish(s,left)}));
  }else if(s.type==='speak'){
   add(el('p',s.prompt),el('button','Hear an example','',()=>speak(s.example)),el('p',s.example));
@@ -122,7 +152,7 @@ function quiz(s,left){
  s.qs.forEach(q=>{const box=add(el('div',null,'box'));box.append(el('p',q[0]));
   const opts=q.slice(1,4).map(o=>[o,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   const btns=opts.map(o=>el('button',o,'opt',function(){
-   const ok=o===q[1];btns.forEach((b,k)=>{b.disabled=true;if(opts[k]===q[1])b.classList.add('right')});
+   const ok=o===q[1];beep(ok);btns.forEach((b,k)=>{b.disabled=true;if(opts[k]===q[1])b.classList.add('right')});
    if(!ok)this.classList.add('wrong');
    box.append(el('small',(ok?'Correct. ':'Not quite. ')+q[4]));
    const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;save();
