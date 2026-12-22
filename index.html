@@ -119,6 +119,20 @@ CH(9,'Opinions and wishes (B1)',[['creo que','I think that','أظن أن'],['oja
  'Give your opinion: city or countryside?','Creo que la ciudad es más práctica. Sin embargo, prefiero el campo.',
  [['No creo que ___ fácil.','sea','es','será','No creo que + subjunctive.'],['Espero que ___ bien.','estés','estás','estar','Subjunctive.'],['“However” is…','sin embargo','además','por eso','Sin embargo.'],['Creo que ___ verdad.','es','sea','fuera','Indicative.']],
  'Write your opinion about social media.');
+CH(10,'Por and para (B1)',[['por fin','at last','أخيراً'],['por eso','that is why','لذلك'],['para siempre','forever','للأبد'],['por supuesto','of course','بالطبع']],
+ 'para = goal, recipient, deadline. por = cause, exchange, through.',[['Estudio español ___ viajar.','para','por','de','A goal: para.'],['Gracias ___ tu ayuda.','por','para','a','A cause: por.']],
+ 'Pagué veinte euros por la entrada. Es un regalo para mi hermana.',['Who is the ticket for?','The writer’s sister','The writer','A friend','Para mi hermana.'],
+ 'Necesito el informe para el viernes.',['What is Friday?','The deadline','The meeting day','A holiday','Para marks a deadline.'],
+ 'Say why you learn Spanish and who you do things for.','Aprendo español para viajar a España. Me gusta por su música.',
+ [['Salimos ___ Madrid mañana.','para','por','en','A destination: para.'],['Paseamos ___ el parque.','por','para','a','Through: por.'],['“Of course” is…','por supuesto','por eso','por fin','Por supuesto.'],['Este café es ___ ti.','para','por','de','A recipient: para.']]);
+CH(11,'If and imagine (B2)',[['en cambio','on the other hand','في المقابل'],['a pesar de','despite','رغم'],['darse cuenta','to realise','يدرك'],['echar de menos','to miss someone','يشتاق']],
+ 'Imaginary present: si + imperfect subjunctive, then conditional.',[['Si ___ más tiempo, leería más.','tuviera','tendría','tengo','Si + tuviera.'],['Si viviera en España, ___ cada día.','hablaría','hablara','hablo','Result: conditional.']],
+ 'A pesar de la lluvia, salimos. Me di cuenta de que echaba de menos caminar.',['What did the writer realise?','They missed walking','They hate rain','They were late','Echaba de menos caminar.'],
+ 'Si hubiera sabido que venías, habría preparado la cena.',['Did the speaker prepare dinner?','No, they did not know','Yes, of course','They will tomorrow','Si hubiera sabido: they did not know.'],
+ 'What would you do if you lived in Spain?','Si viviera en España, iría a la playa y haría amigos.',
+ [['Si fuera rico, ___ por el mundo.','viajaría','viajara','viajo','Conditional.'],['“Despite” is…','a pesar de','en cambio','por eso','A pesar de.'],['Si hubiera estudiado, ___ aprobado.','habría','hubiera sido','he','Habría + participle.'],['Te echo de ___.','menos','más','nuevo','Echar de menos.']],
+ 'Write about what you would change in your life if you could.');
+Object.assign(PICS_EXTRA,{'por fin':'🎊','por eso':'➡️','para siempre':'♾️','por supuesto':'✅','en cambio':'🔄','a pesar de':'🌧️','darse cuenta':'💡','echar de menos':'💭'});
 Object.assign(PICS_EXTRA,{'de repente':'⚡','mientras':'⏳','al final':'🏁','perder el tren':'🚆','creo que':'🤔','ojalá':'🤞','estoy de acuerdo':'👍','sin embargo':'⚖️'});
 Object.assign(PICS_EXTRA,{'la madre':'👩','el padre':'👨','el hermano':'👦','el amigo':'🤝','la tienda':'🏬','el precio':'🏷️','caro':'💎','barato':'🪙','a la derecha':'➡️','a la izquierda':'⬅️','la estación':'🚉','cerca':'📍','ayer':'📅','fui':'🚶','comí':'🥘','visité':'🏠'});
 // ===== APP =====
@@ -157,7 +171,15 @@ perder el tren|Corre, vamos a perder el tren.|Run, we’re going to miss the tra
 creo que|Creo que tienes razón.|I think you are right.
 ojalá|Ojalá puedas venir.|I hope you can come.
 estoy de acuerdo|Estoy de acuerdo contigo.|I agree with you.
-sin embargo|Es caro; sin embargo, merece la pena.|It is expensive; however, it is worth it.`.split('\n').map(l=>{const [w,es,en]=l.split('|');return [w,[es,en]]}));
+sin embargo|Es caro; sin embargo, merece la pena.|It is expensive; however, it is worth it.
+por fin|¡Por fin es viernes!|It is Friday at last!
+por eso|Llueve, por eso me quedo.|It is raining, so I am staying.
+para siempre|Nada dura para siempre.|Nothing lasts forever.
+por supuesto|Por supuesto que puedes.|Of course you can.
+en cambio|Yo trabajo; él, en cambio, descansa.|I work; he, on the other hand, rests.
+a pesar de|Salió a pesar del frío.|He went out despite the cold.
+darse cuenta|Es fácil darse cuenta.|It is easy to realise.
+echar de menos|Voy a echar de menos Sevilla.|I am going to miss Seville.`.split('\n').map(l=>{const [w,es,en]=l.split('|');return [w,[es,en]]}));
 const example=w=>{const x=EX[w];if(!x)return '';const d=el('div',null,'msg');d.append(el('p',x[0]),el('small',x[1]),el('br'),el('button','🔊 Sentence','',()=>speak(x[0])));return d};
 const PICS={'hola':'👋','buenos días':'🌅','gracias':'🙏','adiós':'🚪','el café':'☕','el agua':'💧','el pan':'🍞','la cuenta':'🧾','me levanto':'⏰','trabajo':'💼','como':'🍽️','duermo':'😴',...PICS_EXTRA};
 const icon=s=>({vocab:'🖼️',speak:'🎤',write:'✍️'}[s.type]||(s.pass?'🏆':s.say?'🎧':s.text?'📖':'🧩'));
@@ -225,7 +247,7 @@ function practice(){
 }
 function course(){
  page('My course');
- COURSE.forEach(c=>{add(el('h2',c.chapter));if(c.chapter.startsWith('Chapter 8')&&!open(c.steps[0].id))add(el('button','⏭️ Skip ahead to B1','',()=>{if(confirm('Earlier chapters will open but stay unfinished. Skip ahead?')){db.start=c.steps[0].id;save();course()}}));
+ COURSE.forEach(c=>{add(el('h2',c.chapter));if(/^Chapter (8|11) /.test(c.chapter+' ')||/^Chapter (8|11):/.test(c.chapter)&&!open(c.steps[0].id))add(el('button','⏭️ Skip ahead to here','',()=>{if(confirm('Earlier chapters will open but stay unfinished. Skip ahead?')){db.start=c.steps[0].id;save();course()}}));
   const path=add(el('div',null,'path'));c.steps.forEach((x,i)=>{
   const b=el('button',open(x.id)?icon(x):'🔒','stop'+(isDone(x.id)?' done':x.id===next()?' now':''),()=>step(x.id));
   b.disabled=!open(x.id);b.setAttribute('aria-label',x.title);b.style.marginInlineStart=[0,90,0,-90][i%4]+'px';
@@ -406,7 +428,7 @@ function level(){
   box.append(el('small',`${i+1} of ${TEST.length}`),el('h2',q[0]));q.slice(1).sort(()=>Math.random()-.5).forEach(o=>box.append(el('button',o,'opt',()=>next(o===q[1]))));box.append(el('button','I don’t know','',()=>next(false)))};
  ask();
 }
-const HEAR=['¿Me pones un café, por favor?','¿A qué hora sale el próximo tren?','Perdona, ¿sabes dónde está el metro?','Vale, pues quedamos a las ocho.','¿La cuenta va junta o separada?','Siga todo recto y gire a la izquierda.','Lo siento, ya no quedan habitaciones.','¿Vas a pagar con tarjeta o en efectivo?'];
+const HEAR=['¿Te apetece que quedemos luego?','No me he enterado, ¿puedes repetirlo?','Se me ha olvidado el móvil en el bar.','Si quieres, te acompaño a la parada.','¡Qué va! No pasa nada.','Llevo media hora esperando el autobús.','¿Me pones un café, por favor?','¿A qué hora sale el próximo tren?','Perdona, ¿sabes dónde está el metro?','Vale, pues quedamos a las ocho.','¿La cuenta va junta o separada?','Siga todo recto y gire a la izquierda.','Lo siento, ya no quedan habitaciones.','¿Vas a pagar con tarjeta o en efectivo?'];
 function listen(){
  page('Listening trainer');const t=HEAR[Math.random()*HEAR.length|0];
  const play=r=>{speak(t);if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=r;speechSynthesis.speak(u)}};
