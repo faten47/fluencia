@@ -122,6 +122,43 @@ CH(9,'Opinions and wishes (B1)',[['creo que','I think that','أظن أن'],['oja
 Object.assign(PICS_EXTRA,{'de repente':'⚡','mientras':'⏳','al final':'🏁','perder el tren':'🚆','creo que':'🤔','ojalá':'🤞','estoy de acuerdo':'👍','sin embargo':'⚖️'});
 Object.assign(PICS_EXTRA,{'la madre':'👩','el padre':'👨','el hermano':'👦','el amigo':'🤝','la tienda':'🏬','el precio':'🏷️','caro':'💎','barato':'🪙','a la derecha':'➡️','a la izquierda':'⬅️','la estación':'🚉','cerca':'📍','ayer':'📅','fui':'🚶','comí':'🥘','visité':'🏠'});
 // ===== APP =====
+const EX=Object.fromEntries(`hola|Hola, ¿qué tal?|Hi, how are you?
+buenos días|Buenos días, señora.|Good morning, madam.
+gracias|Gracias por tu ayuda.|Thanks for your help.
+adiós|Adiós, hasta mañana.|Goodbye, see you tomorrow.
+el café|El café está caliente.|The coffee is hot.
+el agua|¿Me trae agua, por favor?|Could you bring me water, please?
+el pan|El pan está muy bueno.|The bread is very good.
+la cuenta|La cuenta, cuando pueda.|The bill, when you can.
+me levanto|Me levanto a las ocho.|I get up at eight.
+trabajo|Trabajo en una tienda.|I work in a shop.
+como|Como a las dos.|I eat lunch at two.
+duermo|Duermo siete horas.|I sleep seven hours.
+la madre|La madre de Ana es médica.|Ana’s mother is a doctor.
+el padre|Mi padre cocina muy bien.|My father cooks very well.
+el hermano|Mi hermano vive en Madrid.|My brother lives in Madrid.
+el amigo|Juan es un buen amigo.|Juan is a good friend.
+la tienda|La tienda abre a las diez.|The shop opens at ten.
+el precio|¿Cuál es el precio?|What is the price?
+caro|Este hotel es muy caro.|This hotel is very expensive.
+barato|El metro es barato.|The metro is cheap.
+a la derecha|El baño está a la derecha.|The toilet is on the right.
+a la izquierda|Gire a la izquierda.|Turn left.
+la estación|La estación está al lado.|The station is next door.
+cerca|Vivo cerca del mar.|I live near the sea.
+ayer|Ayer llovió mucho.|It rained a lot yesterday.
+fui|Fui al mercado.|I went to the market.
+comí|Comí una tortilla.|I ate an omelette.
+visité|Visité el museo.|I visited the museum.
+de repente|De repente, se fue la luz.|Suddenly, the power went out.
+mientras|Leo mientras espero.|I read while I wait.
+al final|Al final, todo salió bien.|In the end, everything went well.
+perder el tren|Corre, vamos a perder el tren.|Run, we’re going to miss the train.
+creo que|Creo que tienes razón.|I think you are right.
+ojalá|Ojalá puedas venir.|I hope you can come.
+estoy de acuerdo|Estoy de acuerdo contigo.|I agree with you.
+sin embargo|Es caro; sin embargo, merece la pena.|It is expensive; however, it is worth it.`.split('\n').map(l=>{const [w,es,en]=l.split('|');return [w,[es,en]]}));
+const example=w=>{const x=EX[w];if(!x)return '';const d=el('div',null,'msg');d.append(el('p',x[0]),el('small',x[1]),el('br'),el('button','🔊 Sentence','',()=>speak(x[0])));return d};
 const PICS={'hola':'👋','buenos días':'🌅','gracias':'🙏','adiós':'🚪','el café':'☕','el agua':'💧','el pan':'🍞','la cuenta':'🧾','me levanto':'⏰','trabajo':'💼','como':'🍽️','duermo':'😴',...PICS_EXTRA};
 const icon=s=>({vocab:'🖼️',speak:'🎤',write:'✍️'}[s.type]||(s.pass?'🏆':s.say?'🎧':s.text?'📖':'🧩'));
 let audio;const beep=ok=>{try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch(e){}};
@@ -192,7 +229,7 @@ function step(i,left=1){
    const card=el('button',null,'box card',()=>{speak(w[0]);hint.textContent=meaning(w)});const hint=el('p','Tap to hear it and see the meaning');hint.dir='auto';
    card.append(el('span',PICS[w[0]]||'💬','pic'),el('h2',w[0]),hint);
    const keep=el('button','⭐ Save word','',()=>{if(!db.words.some(x=>x[0]===w[0]))db.words.push(w);save();keep.textContent='Saved'});
-   box.append(el('small',`Card ${k+1} of ${s.words.length}`),card,keep,el('button','Next →','main',()=>{if(++k<s.words.length)show();else{box.textContent='';finish(s,left)}}))};
+   box.append(el('small',`Card ${k+1} of ${s.words.length}`),card,example(w[0]),keep,el('button','Next →','main',()=>{if(++k<s.words.length)show();else{box.textContent='';finish(s,left)}}))};
   show();
  }else if(s.type==='speak'){
   add(el('p',s.prompt),el('button','Hear an example','',()=>speak(s.example)),el('p',s.example));
@@ -247,7 +284,7 @@ function words(){
  const q=el('input'),list=el('div');q.placeholder='Search';q.setAttribute('aria-label','Search words');add(q,list);
  const draw=()=>{list.textContent='';db.words.filter(w=>w.join(' ').toLowerCase().includes(q.value.toLowerCase())).sort((x,y)=>due(y)-due(x)).forEach(w=>{
   const box=el('div',null,'box');box.append(el('h2',w[0]));
-  const r=el('button','Show meaning','',()=>{r.replaceWith(el('p',meaning(w)));
+  const r=el('button','Show meaning','',()=>{r.replaceWith(el('p',meaning(w)));box.append(example(w[0]));
    [['Easy',2],['Hard',1],['Forgot',0]].forEach(([n,k])=>box.append(el('button',n,'',()=>{const old=db.review[w[0]]?.days||1,days=k===2?old*3:k===1?old:0;db.review[w[0]]={days:days||1,due:Date.now()+days*864e5};save();words()})))});
   box.append(r,el('button','Listen','',()=>speak(w[0])),el('button','Remove','',()=>{db.words=db.words.filter(x=>x!==w);save();words()}));list.append(box)})};
  q.oninput=draw;draw();
