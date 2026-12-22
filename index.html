@@ -163,7 +163,7 @@ function home(){
  page('Home');const n=next();
  const h=add(el('div',null,'hero'));h.append(el('span','💃','pic'),el('h2','¡Hola! Ready for some Spanish?'));
  add(el('button','🎮 Play the matching game','',game));
- add(el('h2','Your Spain plan'));[['🧭 Check my level'+(db.level?` (${db.level})`:''),level],['🧱 Essential words',essentials],['👂 Listening trainer',listen],['✈️ Speak: Spain role-play',travel],['🎬 Films, songs, books, podcasts',library]].forEach(([n,f])=>add(el('button',n,'step',f)));
+ add(el('h2','Your Spain plan'));[['🧭 Check my level'+(db.level?` (${db.level})`:''),level],['🧱 Essential words',essentials],['👂 Listening trainer',listen],['✈️ Speak: Spain role-play',travel],['✍️ Writing coach',writing],['🎬 Films, songs, books, podcasts',library]].forEach(([n,f])=>add(el('button',n,'step',f)));
  if(db.miss.length)add(el('button',`🔁 Practise my mistakes (${db.miss.length})`,'',()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}));
  if(n<0){add(el('p','You finished every step. You can repeat any of them in My course.'));return}
  add(el('p',`Your next step: ${STEPS[n].title} (about 5 minutes)`),el('button','Start','main',()=>step(n)),el('h2','How much time do you have?'));
@@ -199,7 +199,7 @@ function step(i,left=1){
   const f=add(el('button','I said it out loud','main',()=>{f.remove();finish(s,left)}));
  }else if(s.type==='write'){
   const t=el('textarea');t.rows=5;t.style.width='100%';t.dir='ltr';t.value=db.writing[s.id]||'';t.setAttribute('aria-label','Your writing');t.oninput=()=>{db.writing[s.id]=t.value;save()};
-  add(el('p',s.prompt),t);
+  add(el('p',s.prompt),t);coach(t);
   const f=add(el('button','Finish and see an example','main',()=>{if(t.value.trim().split(/\s+/).length<4)return alert('Write at least four words.');f.remove();add(el('p',s.example,'box'));finish(s,left)}));
  }else quiz(s,left);
 }
@@ -362,6 +362,21 @@ const SCENES={'☕ Café':'a waiter in a café in Madrid','🏨 Hotel':'a hotel 
 function travel(){
  page('Spain role-play');add(el('p','Choose a situation. Lola plays the other person. Tap a reply to hear it.'));
  Object.entries(SCENES).forEach(([n,r])=>add(el('button',n,'step',()=>{talk.length=0;scene=`Role-play: you are ${r}. Use everyday Spain Spanish at ${db.level==='B2'?'B2':db.level==='B1'?'B1':'A2'} level. Stay in the role.`;chat()})));
+}
+function coach(t){
+ if(!user){add(el('p','Log in to get your writing corrected.'));return}
+ const out=el('div',null,'msg'),b=el('button','✏️ Correct my writing','',async()=>{
+  const text=t.value.trim();if(!text)return alert('Write something first.');
+  b.disabled=true;b.textContent='Checking…';
+  const {data,error}=await sb.functions.invoke('chat',{body:{correct:true,messages:[{me:true,text}]}});
+  b.disabled=false;b.textContent='✏️ Correct my writing';
+  if(error)return alert('Could not check your writing. Please try again.');
+  out.textContent=data.text;b.after(out)});
+ add(el('small','Your text goes to Google, which may use it to improve its products. AI corrections can be wrong.'),el('br'),b);
+}
+function writing(){
+ page('Writing coach');const t=el('textarea');t.rows=7;t.maxLength=1500;t.style.width='100%';t.setAttribute('aria-label','Your Spanish text');t.placeholder='Escribe aquí…';
+ add(el('p','Write anything in Spanish: your day, a message, a trip plan.'),t);coach(t);
 }
 home();
 sb?.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
