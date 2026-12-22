@@ -105,6 +105,21 @@ CH(7,'Yesterday (A2)',[['ayer','yesterday','أمس'],['fui','I went','ذهبتُ
  'Say three things you did yesterday.','Ayer fui al parque. Comí pan. Visité a un amigo.',
  [['“Yesterday” is…','ayer','hoy','mañana','Ayer.'],['Ayer yo ___ paella.','comí','como','come','Comí.'],['“I went” is…','fui','voy','soy','Fui.'],['Ayer ___ a mi madre.','visité','visito','visita','Visité.']],
  'Write about what you did yesterday.');
+CH(8,'Travel stories (B1)',[['de repente','suddenly','فجأة'],['mientras','while','بينما'],['al final','in the end','في النهاية'],['perder el tren','to miss the train','يفوته القطار']],
+ 'Imperfect sets the scene (llovía). Preterite is what happened (llegué).',[['Mientras ___, sonó el teléfono.','comía','comí','como','An action in progress: imperfect.'],['De repente ___ a llover.','empezó','empezaba','empieza','A sudden event: preterite.']],
+ 'El verano pasado fui a Sevilla. Hacía tanto calor que solo salíamos por la noche.',['Why did they only go out at night?','Because of the heat','Because of work','Because of the rain','Hacía tanto calor.'],
+ 'Perdí el tren, así que tuve que esperar dos horas en la estación.',['What happened?','The speaker missed the train','The train was cancelled','The speaker lost a suitcase','Perdí el tren.'],
+ 'Tell a story about a trip that went wrong.','Cuando llegamos al hotel, no había habitación. Al final, dormimos en casa de un amigo.',
+ [['“Suddenly” is…','de repente','mientras','al final','De repente.'],['Cuando era pequeño, ___ en el mar.','nadaba','nadé','nado','A habit: imperfect.'],['Ayer ___ el tren.','perdí','perdía','pierdo','One finished event.'],['“While” is…','mientras','luego','nunca','Mientras.']],
+ 'Write about a memorable trip.');
+CH(9,'Opinions and wishes (B1)',[['creo que','I think that','أظن أن'],['ojalá','I hope / if only','يا ليت'],['estoy de acuerdo','I agree','أوافق'],['sin embargo','however','ومع ذلك']],
+ 'After quiero que, espero que and no creo que, use the subjunctive.',[['Quiero que ___ conmigo.','vengas','vienes','vendrás','Quiero que + subjunctive.'],['Creo que ___ razón.','tienes','tengas','tengan','Creo que takes the indicative.']],
+ 'Me gusta vivir en la ciudad. Sin embargo, no creo que sea bueno para los niños.',['What is the writer’s view?','The city may not be good for children','The city is perfect for children','They dislike the city','No creo que sea bueno.'],
+ 'Ojalá haga buen tiempo mañana, porque queremos ir a la playa.',['What does the speaker hope for?','Good weather','A free day','A new beach','Ojalá haga buen tiempo.'],
+ 'Give your opinion: city or countryside?','Creo que la ciudad es más práctica. Sin embargo, prefiero el campo.',
+ [['No creo que ___ fácil.','sea','es','será','No creo que + subjunctive.'],['Espero que ___ bien.','estés','estás','estar','Subjunctive.'],['“However” is…','sin embargo','además','por eso','Sin embargo.'],['Creo que ___ verdad.','es','sea','fuera','Indicative.']],
+ 'Write your opinion about social media.');
+Object.assign(PICS_EXTRA,{'de repente':'⚡','mientras':'⏳','al final':'🏁','perder el tren':'🚆','creo que':'🤔','ojalá':'🤞','estoy de acuerdo':'👍','sin embargo':'⚖️'});
 Object.assign(PICS_EXTRA,{'la madre':'👩','el padre':'👨','el hermano':'👦','el amigo':'🤝','la tienda':'🏬','el precio':'🏷️','caro':'💎','barato':'🪙','a la derecha':'➡️','a la izquierda':'⬅️','la estación':'🚉','cerca':'📍','ayer':'📅','fui':'🚶','comí':'🥘','visité':'🏠'});
 // ===== APP =====
 const PICS={'hola':'👋','buenos días':'🌅','gracias':'🙏','adiós':'🚪','el café':'☕','el agua':'💧','el pan':'🍞','la cuenta':'🧾','me levanto':'⏰','trabajo':'💼','como':'🍽️','duermo':'😴',...PICS_EXTRA};
@@ -157,7 +172,8 @@ function home(){
 }
 function course(){
  page('My course');
- COURSE.forEach(c=>{add(el('h2',c.chapter));const path=add(el('div',null,'path'));c.steps.forEach((x,i)=>{
+ COURSE.forEach(c=>{add(el('h2',c.chapter));if(c.chapter.startsWith('Chapter 8')&&!open(c.steps[0].id))add(el('button','⏭️ Skip ahead to B1','',()=>{if(confirm('Earlier chapters will open but stay unfinished. Skip ahead?')){db.start=c.steps[0].id;save();course()}}));
+  const path=add(el('div',null,'path'));c.steps.forEach((x,i)=>{
   const b=el('button',open(x.id)?icon(x):'🔒','stop'+(isDone(x.id)?' done':x.id===next()?' now':''),()=>step(x.id));
   b.disabled=!open(x.id);b.setAttribute('aria-label',x.title);b.style.marginInlineStart=[0,90,0,-90][i%4]+'px';
   path.append(b,el('small',(isDone(x.id)?'✓ ':'')+x.title))})});
