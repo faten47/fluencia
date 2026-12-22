@@ -177,7 +177,7 @@ function game(){
  });b.dir='auto';g.append(b)}));
 }
 const STEPS=COURSE.flatMap(c=>c.steps);STEPS.forEach((s,i)=>s.id=i);
-const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{},miss:[]});
+const KEY='fluencia-v1',blank=()=>({done:[],words:[],stats:{},lang:1,start:null,writing:{},review:{},miss:[],pos:{},log:[]});
 let db=blank();try{db={...db,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 let saved=true,user=null,ready=false,timer;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}push()};
@@ -228,10 +228,10 @@ function course(){
   const path=add(el('div',null,'path'));c.steps.forEach((x,i)=>{
   const b=el('button',open(x.id)?icon(x):'🔒','stop'+(isDone(x.id)?' done':x.id===next()?' now':''),()=>step(x.id));
   b.disabled=!open(x.id);b.setAttribute('aria-label',x.title);b.style.marginInlineStart=[0,90,0,-90][i%4]+'px';
-  path.append(b,el('small',(isDone(x.id)?'✓ ':'')+x.title))})});
+  path.append(b,el('small',(isDone(x.id)?'✓ ':'')+x.title+(db.pos[x.id]?' (in progress)':'')))})});
 }
 function finish(s,left){
- if(!isDone(s.id))db.done.push(s.id);save();party();beep(true);
+ if(!isDone(s.id))db.done.push(s.id);delete db.pos[s.id];db.log=[[s.title,new Date().toLocaleDateString()],...db.log].slice(0,5);save();party();beep(true);
  const n=s.id+1,more=left>1&&n<STEPS.length;
  add(el('p',n<STEPS.length?`Done. “${STEPS[n].title}” is now open.`:'Done. You completed the course!','right'),
   el('button',more?'Continue':n<STEPS.length?'Next step':'See my course','main',()=>n<STEPS.length?step(n,more?left-1:1):course()));
@@ -239,8 +239,8 @@ function finish(s,left){
 function step(i,left=1){
  const s=STEPS[i];page(s.title);
  if(s.type==='vocab'){
-  let k=0;const box=add(el('div'));
-  const show=()=>{const w=s.words[k];box.textContent='';
+  let k=db.pos[s.id]?.k||0;if(k>=s.words.length)k=0;const box=add(el('div'));
+  const show=()=>{const w=s.words[k];if(k){db.pos[s.id]={k};save()}box.textContent='';
    const card=el('button',null,'box card',()=>{speak(w[0]);hint.textContent=meaning(w)});const hint=el('p','Tap to hear it and see the meaning');hint.dir='auto';
    card.append(el('span',PICS[w[0]]||'💬','pic'),el('h2',w[0]),hint);
    const keep=el('button','⭐ Save word','',()=>{if(!db.words.some(x=>x[0]===w[0]))db.words.push(w);save();keep.textContent='Saved'});
@@ -260,14 +260,15 @@ function quiz(s,left){
  if(s.text)add(el('p',s.text,'box'));
  if(s.say){add(el('button','🔊 Play audio','main',()=>speak(s.say)));const t=add(el('button','Show transcript','',()=>t.replaceWith(el('p',s.say,'box'))))}
  if(s.pass)add(el('p',`Get ${s.pass}% to open the next chapter. You can retry any time.`));
- let k=0,score=0;const area=add(el('div'));
+ let {k=0,score=0}=db.pos[s.id]||{};if(k>=s.qs.length)k=score=0;const area=add(el('div'));
+ if(k)add(el('button','↺ Start this step over','',()=>{delete db.pos[s.id];save();step(s.id,left)}));
  const ask=()=>{const q=s.qs[k];area.textContent='';const box=el('div',null,'box');area.append(el('small',`Question ${k+1} of ${s.qs.length}`),box);box.append(el('h2',q[0]));
   const opts=q.slice(1,4).sort(()=>Math.random()-.5);
   const btns=opts.map(o=>el('button',o,'opt',function(){
    const ok=o===q[1];beep(ok);btns.forEach((b,i)=>{b.disabled=true;if(opts[i]===q[1])b.classList.add('right')});if(!ok)this.classList.add('wrong');
    const st=db.stats[s.skill]||(db.stats[s.skill]=[0,0]);st[0]+=ok;st[1]++;score+=ok;db.miss=db.miss.filter(m=>m[0]!==q[0]);if(!ok)db.miss.push(q);save();
    box.append(el('p',(ok?'🎉 ¡Muy bien! ':'🙂 Almost! ')+q[4]),el('button','Continue','main',()=>{
-    if(++k<s.qs.length)return ask();area.textContent='';const pct=Math.round(score/k*100);
+    if(++k<s.qs.length){if(!s.review){db.pos[s.id]={k,score};save()}return ask()}delete db.pos[s.id];save();area.textContent='';const pct=Math.round(score/k*100);
     if(s.pass&&pct<s.pass)area.append(el('p',`${pct}%. Have another go!`,'wrong'),el('button','Try again','main',()=>step(s.id,left)));else if(s.review)area.append(el('p','Review done.','right'),el('button','Home','main',home));else finish(s,left)}));
   }));box.append(...btns)};
  ask();
@@ -311,7 +312,8 @@ function library(){
   const box=add(el('div',null,'box'));box.append(el('h2',title));items.forEach(n=>{const a=el('a',n);a.href=base+encodeURIComponent(n);a.target='_blank';a.rel='noopener';a.style.cssText='display:block;color:var(--blue);padding:6px 0';box.append(a)})});
 }
 function welcome(){
- page('Welcome');add(el('p','Take a short test to find where to start, or begin from the first lesson.'),
+ page('Welcome');const choose=(q,key,opts,def)=>{add(el('p',q));const sel=add(el('select'));sel.setAttribute('aria-label',q);opts.forEach(([t,v])=>sel.append(new Option(t,v)));sel.value=db[key]||def;sel.onchange=()=>{db[key]=key==='lang'?+sel.value:sel.value;save()}};
+ choose('Show word meanings in','lang',[['English',1],['العربية',2]],1);choose('Why are you learning?','goal',[['Travel to Spain','travel'],['Speaking','speaking'],['Study or work','work']],'travel');choose('Time on a normal day','len',[['10 minutes','short'],['30 minutes','normal'],['90 minutes','long']],'short');add(el('p','Take a short test to find where to start, or begin from the first lesson.'),
   el('button','Take the test','main',placement),' ',el('button','Start from the beginning','',()=>{db.start=0;save();home()}),el('p','You can choose Arabic or English meanings in Settings.'));
 }
 function placement(){
@@ -330,6 +332,8 @@ function progress(){
  page('Progress');add(el('p',`${db.done.length} of ${STEPS.length} steps completed`));
  ['Vocabulary','Grammar','Reading','Listening','Speaking','Writing'].forEach(k=>{const s=db.stats[k];
   add(el('p',`${k}: ${s&&s[1]>=5?Math.round(s[0]/s[1]*100)+'% correct answers':'not enough evidence yet'}`,'box'))});
+ if(db.log.length){add(el('h2','Recently finished'));db.log.forEach(([t,d])=>add(el('p',`${d}: ${t}`)))}
+ add(el('button','⬇️ Download my data','',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='fluencia-data.json';a.click()}));
  add(el('small','This shows practice results, not an official language level.'));
 }
 function settings(){
