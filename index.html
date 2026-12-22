@@ -204,7 +204,7 @@ function home(){
  const lesson=()=>next()<0?['🎮','Play the matching game',game]:['📘',STEPS[next()].title,()=>step(next())];
  const speakTask=user?['🗣️','Speak with Lola',travel]:['🎮','Play the matching game',game];
  // short plan = the first part of the longer ones, so you can always add more
- const all=[...(db.words.length?[['🔁','Review your words',words]]:[]),lesson(),['👂','Listen and type',listen],speakTask,lesson(),['✍️','Write a few sentences',writing],lesson(),lesson(),['🎬','Watch or listen to something real',library],['🧱','Learn essential words',essentials]];
+ const all=[...(db.words.length?[['🔁','Review your words',words]]:[]),lesson(),['👂','Listen and type',listen],speakTask,lesson(),['📖','Read a short text',reading],['⏱️','Speak for one minute',minute],['✍️','Write a few sentences',writing],lesson(),lesson(),['🎬','Watch or listen to something real',library],['🧱','Learn essential words',essentials]];
  const base=db.words.length?1:0,plan=all.slice(0,{short:base+1,normal:base+4,long:all.length}[len]);
  if(db.day.away)add(el('p','👋 Welcome back! Nothing is lost. A short session is a good way to restart.','box'));
  const row=add(el('div'));row.append(el('small','Time today: '));
@@ -219,7 +219,8 @@ function practice(){
  page('Practice');
  const group=(t,items)=>{add(el('h2',t));items.forEach(([n,f])=>add(el('button',n,'step',f)))};
  group('Words',[['📒 My words',words],['🧱 Essential words',essentials],['🎮 Matching game',game],...(db.miss.length?[[`🔁 My mistakes (${db.miss.length})`,()=>{page('My mistakes');quiz({review:true,skill:'Review',qs:db.miss.slice(0,8).map(q=>[...q])},1)}]]:[])]);
- group('Listen and speak',[['👂 Listening trainer',listen],['✈️ Spain role-play',travel],['💬 Free chat',()=>{scene='';talk.length=0;chat()}]]);
+ group('Read',[['📖 Reading texts',reading]]);
+ group('Listen and speak',[['⏱️ One-minute speaking',minute],['👂 Listening trainer',listen],['✈️ Spain role-play',travel],['💬 Free chat',()=>{scene='';talk.length=0;chat()}]]);
  group('Write and enjoy',[['✍️ Writing coach',writing],['🎬 Library',library]]);
 }
 function course(){
@@ -433,6 +434,33 @@ function coach(t){
 function writing(){
  page('Writing coach');const t=el('textarea');t.rows=7;t.maxLength=1500;t.style.width='100%';t.setAttribute('aria-label','Your Spanish text');t.placeholder='Escribe aquí…';
  add(el('p','Write anything in Spanish: your day, a message, a trip plan.'),t);coach(t);
+}
+// each word is Spanish=meaning
+const TEXTS=[
+['A2 · En el bar','Todos=every/los=the/días=days/desayuno=I have breakfast/en=in/el=the/bar=bar/de=of/mi=my/barrio.=neighbourhood/El=the/camarero=waiter/ya=already/sabe=knows/lo=what/que=that/quiero:=I want/un=a/café=coffee/con=with/leche=milk/y=and/una=a/tostada.=slice of toast',['Where does the writer have breakfast?','At a local bar','At home','At work']],
+['B1 · Un cambio de planes','Íbamos=we were going/a=to/ir=go/a=to/la=the/playa,=beach/pero=but/empezó=it started/a=to/llover.=rain/Así=so/que=that/nos=ourselves/quedamos=we stayed/en=at/casa=home/y=and/cocinamos=we cooked/juntos.=together/Al=in the/final=end/lo=it/pasamos=we spent/genial.=great (had a great time)',['What did they do?','Cooked at home','Swam at the beach','Went to a restaurant']],
+['B2 · Vivir en el centro','Aunque=although/vivir=living/en=in/el=the/centro=centre/tiene=has/sus=its/ventajas,=advantages/cada=each/vez=time (more and more)/más=more/vecinos=neighbours/se=(reflexive)/marchan=leave/porque=because/los=the/alquileres=rents/se=(reflexive)/han=have/disparado.=shot up/Ojalá=if only/el=the/ayuntamiento=city council/tomara=would take/medidas.=measures',['Why are people leaving?','Rents have risen sharply','The noise is too loud','There is no transport']]];
+function reading(){
+ page('Reading');add(el('p','Read, and tap any word you don’t know.'));
+ TEXTS.forEach(([title,raw,q])=>add(el('button',title,'step',()=>{
+  page(title);const words=raw.split('/').map(x=>x.split('=')),box=add(el('p',null,'box')),info=add(el('div',null,'msg'));info.textContent='Tap a word.';
+  words.forEach(([es,en])=>{const w=es.replace(/[.,:]/g,''),t=el('span',es+' ','',()=>{speak(w);info.textContent=`${w}: ${en} `;info.append(el('button','⭐ Save','',()=>{if(!db.words.some(x=>x[0]===w.toLowerCase()))db.words.push([w.toLowerCase(),en,en]);save()}))});t.style.cursor='pointer';box.append(t)});
+  add(el('button','🔊 Listen to the text','',()=>speak(words.map(x=>x[0]).join(' '))),el('h2',q[0]));
+  const out=el('p');q.slice(1).sort(()=>Math.random()-.5).forEach(o=>add(el('button',o,'opt',()=>{out.textContent=o===q[1]?'🎉 Correct!':'Not quite, read again.'})));add(out);
+ })));
+}
+const TOPICS=['Describe tu día de ayer.','¿Qué quieres hacer en España?','Describe tu ciudad.','Habla de tu comida favorita.','¿Prefieres la playa o la montaña? ¿Por qué?'];
+let clock,rec;
+function minute(){
+ page('One-minute speaking');const topic=TOPICS[Math.random()*TOPICS.length|0];
+ const timer=el('h2','60'),t=el('textarea');t.rows=5;t.style.width='100%';t.setAttribute('aria-label','What you said');t.placeholder='Your words appear here if your browser can hear you.';
+ const stop=()=>{clearInterval(clock);try{rec?.stop()}catch(e){}};stop();
+ const start=add(el('h2',topic),timer,el('button','🎤 Start','main',function(){
+  stop();let left=60;this.textContent='Restart';t.value='';
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){rec=new SR();rec.lang='es-ES';rec.continuous=true;rec.onresult=e=>t.value=[...e.results].map(r=>r[0].transcript).join(' ');try{rec.start()}catch(e){}}
+  clock=setInterval(()=>{timer.textContent=--left;if(!left||!t.isConnected){stop();beep(true)}},1000)}));
+ add(el('button','Stop','',stop),el('button','Another topic','',minute),el('small','Your browser may send the audio to its maker. Recognition can mishear you.'),t);coach(t);
 }
 home();
 sb?.auth.onAuthStateChange((event,session)=>setTimeout(()=>{
